@@ -5,7 +5,9 @@ Flutter app for Android (landscape) and Windows, focused on TikTok LIVE producti
 ## Current scope
 - TikTok LIVE is the only destination in the app's entry screen.
 - TikTok QR Authorization v2 integration scaffold.
-- NOVA studio workspace: scenes, sources, preview area, audio controls, chat panel.
+- NOVA studio workspace: scenes, sources, camera preview, screen-capture preview, audio controls, chat panel.
+- Camera preview uses the device camera after the operating system grants camera permission.
+- Screen Capture uses the Android system MediaProjection consent dialog; on Windows it captures a selected/default desktop source through the screen-share plugin. Users can stop sharing from the preview.
 - NOVA SUPER HD GRAPHICS output profiles.
 
 ## TikTok connection

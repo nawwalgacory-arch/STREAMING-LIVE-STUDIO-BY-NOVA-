@@ -19,24 +19,28 @@ jobs:
           channel: stable
       - name: Generate Android platform
         run: flutter create . --platforms=android
-      - name: Add CameraX transitive AndroidX dependency
+      - name: Add CameraX transitive AndroidX dependency to plugin modules
         run: |
           python - <<'PY'
           from pathlib import Path
           import re
-          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
-          gradle_file = next((p for p in candidates if p.exists()), None)
-          if gradle_file is None:
-              raise SystemExit("Generated Android app Gradle file was not found")
+          gradle_file = Path("android/build.gradle.kts")
+          if not gradle_file.exists():
+              raise SystemExit("Root Android Gradle Kotlin file was not generated")
           content = gradle_file.read_text()
-          if "androidx.concurrent:concurrent-futures" not in content:
-              match = re.search(r"(?m)^dependencies\s*\{", content)
-              if match is None:
-                  raise SystemExit("Gradle dependencies block was not found")
-              insert_at = match.end()
-              content = content[:insert_at] + '\n    implementation("androidx.concurrent:concurrent-futures:1.2.0")' + content[insert_at:]
+          block = '''
+          subprojects {
+              afterEvaluate {
+                  if (configurations.findByName("implementation") != null) {
+                      dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+                  }
+              }
+          }
+          '''
+          if "androidx.concurrent:concurrent-futures:1.2.0" not in content:
+              content += "\\n" + block
               gradle_file.write_text(content)
-          print(f"Configured CameraX dependency in {gradle_file}")
+          print("Configured CameraX dependency for Android plugin subprojects")
           PY
       - run: flutter pub get
       - run: flutter build apk --release

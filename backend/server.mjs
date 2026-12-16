@@ -16,14 +16,15 @@ app.use(cors({ origin(origin, cb) {
 
 const CLIENT_KEY = process.env.TIKTOK_CLIENT_KEY;
 const CLIENT_SECRET = process.env.TIKTOK_CLIENT_SECRET;
+const REDIRECT_URI = process.env.TIKTOK_REDIRECT_URI;
 const SCOPES = process.env.TIKTOK_QR_SCOPES || 'user.info.basic';
 const TTL_MS = Math.max(60, Number(process.env.SESSION_TTL_SECONDS || 300)) * 1000;
 const sessions = new Map();
 const accounts = new Map();
 
 function requiredConfig(res) {
-  if (!CLIENT_KEY || !CLIENT_SECRET) {
-    res.status(503).json({ error: 'TikTok developer credentials are not configured on the NOVA server.' });
+  if (!CLIENT_KEY || !CLIENT_SECRET || !REDIRECT_URI) {
+    res.status(503).json({ error: 'TikTok Client Key, Client Secret, or Redirect URI is not configured on the NOVA server.' });
     return false;
   }
   return true;
@@ -51,10 +52,11 @@ app.post('/api/tiktok/qr', async (_req, res) => {
   if (!requiredConfig(res)) return;
   cleanExpired();
   try {
+    const state = randomId(24);
     const qr = await postForm('https://open.tiktokapis.com/v2/oauth/get_qrcode/', {
       client_key: CLIENT_KEY,
       scope: SCOPES,
-      state: randomId(24),
+      state,
     });
     if (!qr.scan_qrcode_url || !qr.token) throw new Error('TikTok did not return a QR URL and polling token.');
     const sessionId = randomId();
@@ -62,7 +64,7 @@ app.post('/api/tiktok/qr', async (_req, res) => {
     const scanUrl = new URL(qr.scan_qrcode_url);
     scanUrl.searchParams.set('client_ticket', clientTicket);
     sessions.set(sessionId, {
-      token: qr.token, clientTicket, status: 'new',
+      token: qr.token, clientTicket, state, status: 'new',
       expiresAt: Date.now() + TTL_MS, displayName: null,
     });
     res.set('Cache-Control', 'no-store').json({
@@ -103,14 +105,18 @@ app.get('/api/tiktok/qr/:id', async (req, res) => {
         session.status = 'rejected';
         return res.status(409).json({ error: 'TikTok confirmation ticket did not match.' });
       }
-      const redirect = new URL(result.redirect_uri);
-      const code = redirect.searchParams.get('code');
+      const callback = result.redirect_uri || result.code;
+      if (!callback) throw new Error('TikTok confirmation did not contain an authorization code.');
+      const redirect = new URL(callback);
+      const code = redirect.searchParams.get('code') || (result.code && !String(result.code).startsWith('http') ? result.code : null);
       if (!code) throw new Error('TikTok confirmation did not contain an authorization code.');
+      if (result.state && result.state !== session.state) throw new Error('TikTok state validation failed.');
       const tokens = await postForm('https://open.tiktokapis.com/v2/oauth/token/', {
         client_key: CLIENT_KEY,
         client_secret: CLIENT_SECRET,
         code,
         grant_type: 'authorization_code',
+        redirect_uri: REDIRECT_URI,
       });
       const profileResponse = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=display_name,avatar_url', {
         headers: { Authorization: 'Bearer ' + tokens.access_token },

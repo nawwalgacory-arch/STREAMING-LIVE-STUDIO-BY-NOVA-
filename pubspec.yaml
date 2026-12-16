@@ -13,6 +13,7 @@ dependencies:
   camera_windows: ^0.2.6+1
   http: ^1.2.2
   qr_flutter: ^4.1.0
+  screen_share_plugin: ^1.0.0
 
 dev_dependencies:
   flutter_test:

@@ -801,11 +801,7 @@ class _LiveScreenPreviewState extends State<LiveScreenPreview> {
               children: [
                 for (final source in sources)
                   ListTile(
-                    leading: Icon(
-                      source.type == SourceType.Window
-                        ? Icons.web_asset : Icons.desktop_windows,
-                      color: novaBlue,
-                    ),
+                    leading: const Icon(Icons.desktop_windows, color: novaBlue),
                     title: Text(source.name),
                     onTap: () => Navigator.pop(dialogContext, source),
                   ),

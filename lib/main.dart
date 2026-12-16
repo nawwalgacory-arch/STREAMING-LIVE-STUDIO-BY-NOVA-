@@ -64,15 +64,15 @@ class PlatformPage extends StatelessWidget {
                       children: [
                         Expanded(child: PlatformCard(
                           title: 'TikTok LIVE', icon: Icons.music_note,
-                          onTap: () => openStudio(context, 'TikTok LIVE'))),
+                          onTap: () => openConnection(context, 'TikTok LIVE'))),
                         const SizedBox(width: 14),
                         Expanded(child: PlatformCard(
                           title: 'YouTube LIVE', icon: Icons.play_circle_fill,
-                          onTap: () => openStudio(context, 'YouTube LIVE'))),
+                          onTap: () => openConnection(context, 'YouTube LIVE'))),
                         const SizedBox(width: 14),
                         Expanded(child: PlatformCard(
                           title: 'LIVE BERSAMAAN', icon: Icons.cast,
-                          onTap: () => openStudio(context, 'TikTok + YouTube'))),
+                          onTap: () => openConnection(context, 'TikTok + YouTube'))),
                       ],
                     ),
                   ],
@@ -84,9 +84,123 @@ class PlatformPage extends StatelessWidget {
       );
 }
 
-void openStudio(BuildContext context, String platform) {
+void openConnection(BuildContext context, String platform) {
   Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => StudioPage(platform: platform)));
+    builder: (_) => AccountConnectionPage(platform: platform)));
+}
+
+class AccountConnectionPage extends StatefulWidget {
+  const AccountConnectionPage({super.key, required this.platform});
+  final String platform;
+
+  @override
+  State<AccountConnectionPage> createState() => _AccountConnectionPageState();
+}
+
+class _AccountConnectionPageState extends State<AccountConnectionPage> {
+  bool tiktokConnected = false;
+  bool youtubeConnected = false;
+
+  bool get needsTikTok => widget.platform != 'YouTube LIVE';
+  bool get needsYouTube => widget.platform != 'TikTok LIVE';
+  bool get ready => (!needsTikTok || tiktokConnected) &&
+      (!needsYouTube || youtubeConnected);
+
+  void showSetupNotice(String service) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: panel,
+        title: Text('Hubungkan $service'),
+        content: Text(
+          'Koneksi resmi $service belum diaktifkan. NOVA perlu konfigurasi aplikasi developer, '
+          'redirect URI, dan layanan backend yang aman sebelum proses otorisasi bisa dijalankan. '
+          'Status akun tidak akan ditandai terhubung sebelum otorisasi sungguhan berhasil.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('MENGERTI'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      backgroundColor: panel,
+      title: const Text('HUBUNGKAN AKUN'),
+    ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.link, size: 42, color: novaBlue),
+              const SizedBox(height: 12),
+              const Text('SAMBUNGKAN SEBELUM LIVE',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              Text('Tujuan siaran: ${widget.platform}',
+                style: const TextStyle(color: Colors.white60)),
+              const SizedBox(height: 22),
+              if (needsTikTok) _connectionTile(
+                'TikTok', tiktokConnected,
+                () => showSetupNotice('TikTok')),
+              if (needsYouTube) _connectionTile(
+                'YouTube', youtubeConnected,
+                () => showSetupNotice('YouTube')),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: ready
+                    ? () => openStudio(context, widget.platform)
+                    : null,
+                  icon: const Icon(Icons.studio),
+                  label: const Text('MASUK KE LIVE STUDIO'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Tombol studio aktif setelah akun tujuan benar-benar terhubung. '
+                'Jangan masukkan kata sandi TikTok atau Google langsung ke NOVA.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white38, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _connectionTile(String service, bool connected, VoidCallback onTap) =>
+    Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: connected ? Colors.green : novaBlue.withValues(alpha: .45)),
+      ),
+      child: ListTile(
+        leading: Icon(
+          service == 'TikTok' ? Icons.music_note : Icons.play_circle_fill,
+          color: novaBlue, size: 30,
+        ),
+        title: Text('Akun $service',
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(connected ? 'Terhubung' : 'Belum terhubung'),
+        trailing: OutlinedButton(
+          onPressed: connected ? null : onTap,
+          child: Text(connected ? 'TERHUBUNG' : 'HUBUNGKAN'),
+        ),
+      ),
+    );
 }
 
 class PlatformCard extends StatelessWidget {

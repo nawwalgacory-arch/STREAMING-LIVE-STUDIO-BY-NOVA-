@@ -199,10 +199,10 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
         ),
         title: Text('Akun $service',
           style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(connected ? 'Terhubung' : 'Belum terhubung'),
+        subtitle: Text(connected ? 'Terhubung' : 'Belum terhubung • Menunggu konfigurasi OAuth'),
         trailing: OutlinedButton(
           onPressed: connected ? null : onTap,
-          child: Text(connected ? 'TERHUBUNG' : 'HUBUNGKAN'),
+          child: Text(connected ? 'TERHUBUNG' : 'HUBUNGKAN DENGAN $service'),
         ),
       ),
     );

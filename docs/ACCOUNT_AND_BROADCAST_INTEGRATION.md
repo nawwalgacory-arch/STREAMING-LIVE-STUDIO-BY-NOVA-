@@ -39,3 +39,16 @@ NOVA can select its own preview/output resolution, bitrate, and frame rate withi
 - TikTok developer guidelines: https://developers.tiktok.com/docs/en/our-guidelines-developer-guidelines
 - YouTube Live Streaming API: https://developers.google.com/youtube/v3/live
 - Google OAuth for installed apps: https://developers.google.com/identity/protocols/oauth2/native-app
+
+## TikTok QR authorization (requested NOVA sign-in method)
+Use TikTok Login Kit QR Code Authorization v2 for the desktop/TV-style QR flow:
+1. Backend calls `POST https://open.tiktokapis.com/v2/oauth/get_qrcode/` with the registered `client_key`, requested scopes, and a CSRF-protected state.
+2. Backend generates and persists a unique `client_ticket`, inserts it into the returned `scan_qrcode_url`, and returns only the QR image payload plus a short-lived session identifier to NOVA.
+3. NOVA renders the QR code and displays instructions to scan it in TikTok.
+4. Backend polls `POST https://open.tiktokapis.com/v2/oauth/check_qrcode/` using the QR token and server-side `client_secret`. Validate the returned `client_ticket` against the stored ticket.
+5. Handle `new`, `scanned`, `confirmed`, `expired`, and error states. On `confirmed`, extract the authorization code and exchange it server-side for tokens.
+6. Show the connected account only after token exchange and profile verification succeed. Never expose the QR polling token, client secret, access token, or refresh token in logs or app source.
+
+The QR authorization endpoints require a registered TikTok developer app and backend service. The QR itself is for account authorization only; it does not grant TikTok LIVE broadcast privileges. Request any LIVE publishing access separately and keep GO LIVE gated until the provider's approved publishing path is available.
+
+Official QR guide: https://developers.tiktok.com/docs/en/login-kit-qr-code-authorization

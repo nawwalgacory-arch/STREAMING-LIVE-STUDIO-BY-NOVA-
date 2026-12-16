@@ -4,7 +4,7 @@ Node.js 20+ backend for TikTok Login Kit QR Code Authorization v2.
 
 ## Setup
 1. Copy `.env.example` to `.env`.
-2. Set `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` from the NOVA app in TikTok for Developers.
+2. Set `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, and `TIKTOK_REDIRECT_URI` to the values registered for NOVA in TikTok for Developers. The redirect URI must exactly match the registered value.
 3. Set `ALLOWED_ORIGINS` to the deployed NOVA app origins where applicable.
 4. Run `npm install`, then `npm start`.
 5. Set Flutter build define `NOVA_API_BASE_URL=https://your-server`.

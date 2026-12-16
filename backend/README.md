@@ -1,0 +1,20 @@
+# NOVA TikTok QR Auth Service
+
+Node.js 20+ backend for TikTok Login Kit QR Code Authorization v2.
+
+## Setup
+1. Copy `.env.example` to `.env`.
+2. Set `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` from the NOVA app in TikTok for Developers.
+3. Set `ALLOWED_ORIGINS` to the deployed NOVA app origins where applicable.
+4. Run `npm install`, then `npm start`.
+5. Set Flutter build define `NOVA_API_BASE_URL=https://your-server`.
+
+## Routes
+- `GET /health`
+- `POST /api/tiktok/qr` creates a short-lived QR session.
+- `GET /api/tiktok/qr/:id` polls TikTok and completes authorization after ticket validation.
+
+## Important deployment gate
+This service is an integration scaffold. Its session and account maps are in-memory and are lost on restart; they are not suitable for production or multiple instances. Before real users, replace them with a persistent encrypted database, encrypt tokens at rest, add session ownership/device binding, rate limits, audit logging with secret redaction, HTTPS, and operational monitoring. Do not deploy public production auth with the in-memory store.
+
+TikTok Login Kit authorization is not permission to publish TikTok LIVE. Live publishing access must be separately approved by TikTok.

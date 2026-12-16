@@ -84,6 +84,11 @@ class PlatformPage extends StatelessWidget {
       );
 }
 
+void openStudio(BuildContext context, String platform) {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => StudioPage(platform: platform)));
+}
+
 void openConnection(BuildContext context, String platform) {
   Navigator.of(context).push(MaterialPageRoute(
     builder: (_) => AccountConnectionPage(platform: platform)));
@@ -162,7 +167,7 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
                   onPressed: ready
                     ? () => openStudio(context, widget.platform)
                     : null,
-                  icon: const Icon(Icons.studio),
+                  icon: const Icon(Icons.live_tv),
                   label: const Text('MASUK KE LIVE STUDIO'),
                 ),
               ),

@@ -122,10 +122,10 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: panel,
-        title: Text(service == 'TikTok' ? 'Hubungkan via QR TikTok' : 'Hubungkan $service'),
+        title: Text('Hubungkan $service'),
         content: Text(
-          'QR resmi TikTok akan dibuat melalui Login Kit QR Authorization v2 setelah aplikasi NOVA terdaftar. Saat ini backend dan kredensial developer belum dikonfigurasi. '
-          'Backend aman diperlukan untuk membuat QR, memeriksa status pemindaian, dan menukar kode otorisasi. '
+          'Koneksi resmi $service belum diaktifkan. NOVA perlu konfigurasi aplikasi developer, '
+          'redirect URI, dan layanan backend yang aman sebelum proses otorisasi bisa dijalankan. '
           'Status akun tidak akan ditandai terhubung sebelum otorisasi sungguhan berhasil.',
         ),
         actions: [
@@ -215,224 +215,37 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
         subtitle: Text(connected ? 'Terhubung' : 'Belum terhubung • Menunggu konfigurasi OAuth'),
         trailing: OutlinedButton(
           onPressed: connected ? null : onTap,
-          child: Text(connected ? 'TERHUBUNG' : (service == 'TikTok' ? 'HUBUNGKAN VIA QR' : 'HUBUNGKAN DENGAN YOUTUBE')),
+          child: Text(connected ? 'TERHUBUNG' : 'HUBUNGKAN DENGAN $service'),
         ),
       ),
     );
 }
+
 
 class TikTokQrPage extends StatefulWidget {
   const TikTokQrPage({super.key});
   @override
   State<TikTokQrPage> createState() => _TikTokQrPageState();
 }
-
 class _TikTokQrPageState extends State<TikTokQrPage> {
-  String? sessionId;
-  String? qrUrl;
+  String? sessionId, qrUrl, error, connectedName;
   String status = 'Meminta QR resmi dari TikTok...';
-  String? error;
-  String? connectedName;
   Timer? poller;
   bool busy = true;
-
   @override
-  void initState() {
-    super.initState();
-    _createQr();
-  }
-
+  void initState() { super.initState(); _createQr(); }
   @override
-  void dispose() {
-    poller?.cancel();
-    super.dispose();
-  }
-
+  void dispose() { poller?.cancel(); super.dispose(); }
   Future<void> _createQr() async {
     if (novaApiBaseUrl.isEmpty) {
-      setState(() {
-        busy = false;
-        error = 'Server NOVA belum disetel. Backend perlu dipasang dan NOVA_API_BASE_URL harus diisi saat build.';
-      });
+      setState(() { busy = false; error = 'Server NOVA belum dikonfigurasi.'; });
       return;
     }
     try {
-      final response = await http.post(
-        Uri.parse('${novaApiBaseUrl.replaceFirst(RegExp(r'/+
-  const PlatformCard({super.key, required this.title, required this.icon, required this.onTap});
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          height: 145,
-          decoration: BoxDecoration(
-            color: panel, borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: novaBlue.withValues(alpha: .55))),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 38, color: novaBlue),
-            const SizedBox(height: 12),
-            Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          ]),
-        ),
-      );
-}
-
-class StudioPage extends StatefulWidget {
-  const StudioPage({super.key, required this.platform});
-  final String platform;
-
-  @override
-  State<StudioPage> createState() => _StudioPageState();
-}
-
-class _StudioPageState extends State<StudioPage> {
-  String scene = 'Scene 1';
-  bool mic = true;
-  bool camera = true;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: panel,
-          title: const Text('NOVA  /  LIVE STUDIO',
-            style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-          actions: [
-            Center(child: Text(widget.platform, style: const TextStyle(color: novaBlue))),
-            const SizedBox(width: 16),
-            IconButton(
-              tooltip: 'NOVA SUPER HD GRAPHICS',
-              onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const GraphicsPage())),
-              icon: const Icon(Icons.high_quality, color: novaBlue)),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 150, child: StudioPanel(title: 'SCENES', child: Column(
-              children: [
-                for (final s in ['Scene 1', 'Scene 2', 'Starting Soon'])
-                  ListTile(dense: true, selected: scene == s,
-                    selectedTileColor: novaBlue.withValues(alpha: .18),
-                    title: Text(s, style: const TextStyle(fontSize: 12)),
-                    onTap: () => setState(() => scene = s)),
-                const Divider(),
-                const Text('SOURCES', style: TextStyle(color: Colors.white54)),
-                const ListTile(dense: true, leading: Icon(Icons.videocam, size: 17), title: Text('Camera', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.desktop_windows, size: 17), title: Text('Screen', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.image, size: 17), title: Text('Overlay', style: TextStyle(fontSize: 12))),
-              ],
-            ))),
-            const SizedBox(width: 10),
-            Expanded(flex: 5, child: Column(children: [
-              Expanded(child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: panel2)),
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.live_tv, size: 48, color: Colors.white24),
-                  SizedBox(height: 8),
-                  Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
-                  Text('Camera / screen preview will appear here',
-                    style: TextStyle(color: Colors.white30, fontSize: 11)),
-                ]),
-              )),
-              const SizedBox(height: 10),
-              StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
-                children: [
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Microphone', style: TextStyle(fontSize: 12)),
-                    value: mic, onChanged: (v) => setState(() => mic = v))),
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Camera', style: TextStyle(fontSize: 12)),
-                    value: camera, onChanged: (v) => setState(() => camera = v))),
-                  FilledButton.icon(onPressed: null,
-                    icon: const Icon(Icons.circle, color: Colors.white54),
-                    label: const Text('START LIVE')),
-                ],
-              )),
-            ])),
-            const SizedBox(width: 10),
-            SizedBox(width: 205, child: StudioPanel(title: 'LIVE CHAT', child: const Center(
-              child: Text('Chat platform belum terhubung', textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white38, fontSize: 12))))),
-          ]),
-        ),
-      );
-}
-
-class StudioPanel extends StatelessWidget {
-  const StudioPanel({super.key, required this.title, required this.child});
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: novaBlue, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1)),
-          const Divider(color: Colors.white12),
-          Expanded(child: child),
-        ]),
-      );
-}
-
-class GraphicsPage extends StatefulWidget {
-  const GraphicsPage({super.key});
-  @override
-  State<GraphicsPage> createState() => _GraphicsPageState();
-}
-
-class _GraphicsPageState extends State<GraphicsPage> {
-  String quality = 'SUPER HD';
-  double fps = 60;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('NOVA SUPER HD GRAPHICS')),
-        body: Center(child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Padding(padding: const EdgeInsets.all(20), child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('GRAPHICS PROFILE', style: TextStyle(color: novaBlue, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
-              Wrap(spacing: 10, children: [
-                for (final q in ['BALANCED', 'HIGH', 'SUPER HD', 'ULTRA HD'])
-                  ChoiceChip(label: Text(q), selected: quality == q,
-                    onSelected: (_) => setState(() => quality = q)),
-              ]),
-              const SizedBox(height: 24),
-              Text('Target FPS: ${fps.round()}'),
-              Slider(value: fps, min: 30, max: 120, divisions: 3,
-                onChanged: (v) => setState(() => fps = v)),
-              const SizedBox(height: 12),
-              const Text('Catatan kompatibilitas', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              const Text('Pengaturan ini menyiapkan profil kualitas preview dan output streaming NOVA. Peningkatan grafis langsung di dalam game/aplikasi lain hanya dapat dilakukan bila didukung oleh Android, vendor perangkat, atau game tersebut.',
-                style: TextStyle(color: Colors.white60, height: 1.4)),
-              const Spacer(),
-              const Text('Profil dipilih tersimpan selama sesi aplikasi.',
-                style: TextStyle(color: Colors.white38, fontSize: 11)),
-            ],
-          )),
-        )),
-      );
-}
-), '')}/api/tiktok/qr'),
-      ).timeout(const Duration(seconds: 20));
+      final response = await http.post(Uri.parse(novaApiBaseUrl + '/api/tiktok/qr'))
+          .timeout(const Duration(seconds: 20));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal meminta QR TikTok');
+      if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal meminta QR');
       if (!mounted) return;
       setState(() {
         sessionId = data['session_id'] as String?;
@@ -440,263 +253,78 @@ class _GraphicsPageState extends State<GraphicsPage> {
         status = 'Menunggu pemindaian QR';
         busy = false;
       });
-      if (sessionId != null) {
-        poller = Timer.periodic(const Duration(seconds: 3), (_) => _checkStatus());
-      }
+      if (sessionId != null) poller = Timer.periodic(
+        const Duration(seconds: 3), (_) => _checkStatus());
     } catch (e) {
-      if (!mounted) return;
-      setState(() { busy = false; error = e.toString(); });
+      if (mounted) setState(() { busy = false; error = e.toString(); });
     }
   }
-
   Future<void> _checkStatus() async {
     final id = sessionId;
     if (id == null || connectedName != null) return;
     try {
-      final base = novaApiBaseUrl.replaceFirst(RegExp(r'/+
-  const PlatformCard({super.key, required this.title, required this.icon, required this.onTap});
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          height: 145,
-          decoration: BoxDecoration(
-            color: panel, borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: novaBlue.withValues(alpha: .55))),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 38, color: novaBlue),
-            const SizedBox(height: 12),
-            Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          ]),
-        ),
-      );
-}
-
-class StudioPage extends StatefulWidget {
-  const StudioPage({super.key, required this.platform});
-  final String platform;
-
-  @override
-  State<StudioPage> createState() => _StudioPageState();
-}
-
-class _StudioPageState extends State<StudioPage> {
-  String scene = 'Scene 1';
-  bool mic = true;
-  bool camera = true;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: panel,
-          title: const Text('NOVA  /  LIVE STUDIO',
-            style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-          actions: [
-            Center(child: Text(widget.platform, style: const TextStyle(color: novaBlue))),
-            const SizedBox(width: 16),
-            IconButton(
-              tooltip: 'NOVA SUPER HD GRAPHICS',
-              onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const GraphicsPage())),
-              icon: const Icon(Icons.high_quality, color: novaBlue)),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 150, child: StudioPanel(title: 'SCENES', child: Column(
-              children: [
-                for (final s in ['Scene 1', 'Scene 2', 'Starting Soon'])
-                  ListTile(dense: true, selected: scene == s,
-                    selectedTileColor: novaBlue.withValues(alpha: .18),
-                    title: Text(s, style: const TextStyle(fontSize: 12)),
-                    onTap: () => setState(() => scene = s)),
-                const Divider(),
-                const Text('SOURCES', style: TextStyle(color: Colors.white54)),
-                const ListTile(dense: true, leading: Icon(Icons.videocam, size: 17), title: Text('Camera', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.desktop_windows, size: 17), title: Text('Screen', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.image, size: 17), title: Text('Overlay', style: TextStyle(fontSize: 12))),
-              ],
-            ))),
-            const SizedBox(width: 10),
-            Expanded(flex: 5, child: Column(children: [
-              Expanded(child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: panel2)),
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.live_tv, size: 48, color: Colors.white24),
-                  SizedBox(height: 8),
-                  Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
-                  Text('Camera / screen preview will appear here',
-                    style: TextStyle(color: Colors.white30, fontSize: 11)),
-                ]),
-              )),
-              const SizedBox(height: 10),
-              StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
-                children: [
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Microphone', style: TextStyle(fontSize: 12)),
-                    value: mic, onChanged: (v) => setState(() => mic = v))),
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Camera', style: TextStyle(fontSize: 12)),
-                    value: camera, onChanged: (v) => setState(() => camera = v))),
-                  FilledButton.icon(onPressed: null,
-                    icon: const Icon(Icons.circle, color: Colors.white54),
-                    label: const Text('START LIVE')),
-                ],
-              )),
-            ])),
-            const SizedBox(width: 10),
-            SizedBox(width: 205, child: StudioPanel(title: 'LIVE CHAT', child: const Center(
-              child: Text('Chat platform belum terhubung', textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white38, fontSize: 12))))),
-          ]),
-        ),
-      );
-}
-
-class StudioPanel extends StatelessWidget {
-  const StudioPanel({super.key, required this.title, required this.child});
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: novaBlue, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1)),
-          const Divider(color: Colors.white12),
-          Expanded(child: child),
-        ]),
-      );
-}
-
-class GraphicsPage extends StatefulWidget {
-  const GraphicsPage({super.key});
-  @override
-  State<GraphicsPage> createState() => _GraphicsPageState();
-}
-
-class _GraphicsPageState extends State<GraphicsPage> {
-  String quality = 'SUPER HD';
-  double fps = 60;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('NOVA SUPER HD GRAPHICS')),
-        body: Center(child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Padding(padding: const EdgeInsets.all(20), child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('GRAPHICS PROFILE', style: TextStyle(color: novaBlue, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
-              Wrap(spacing: 10, children: [
-                for (final q in ['BALANCED', 'HIGH', 'SUPER HD', 'ULTRA HD'])
-                  ChoiceChip(label: Text(q), selected: quality == q,
-                    onSelected: (_) => setState(() => quality = q)),
-              ]),
-              const SizedBox(height: 24),
-              Text('Target FPS: ${fps.round()}'),
-              Slider(value: fps, min: 30, max: 120, divisions: 3,
-                onChanged: (v) => setState(() => fps = v)),
-              const SizedBox(height: 12),
-              const Text('Catatan kompatibilitas', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              const Text('Pengaturan ini menyiapkan profil kualitas preview dan output streaming NOVA. Peningkatan grafis langsung di dalam game/aplikasi lain hanya dapat dilakukan bila didukung oleh Android, vendor perangkat, atau game tersebut.',
-                style: TextStyle(color: Colors.white60, height: 1.4)),
-              const Spacer(),
-              const Text('Profil dipilih tersimpan selama sesi aplikasi.',
-                style: TextStyle(color: Colors.white38, fontSize: 11)),
-            ],
-          )),
-        )),
-      );
-}
-), '');
-      final response = await http.get(Uri.parse('$base/api/tiktok/qr/$id'))
+      final response = await http.get(
+        Uri.parse(novaApiBaseUrl + '/api/tiktok/qr/' + id))
         .timeout(const Duration(seconds: 12));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal memeriksa status QR');
+      if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal memeriksa QR');
       final next = data['status'] as String? ?? 'new';
       if (!mounted) return;
       if (next == 'confirmed') {
         poller?.cancel();
-        final name = data['display_name'] as String? ?? 'Akun TikTok';
-        setState(() { connectedName = name; status = 'Akun berhasil terhubung'; });
+        setState(() {
+          connectedName = data['display_name'] as String? ?? 'Akun TikTok';
+          status = 'Akun berhasil terhubung';
+        });
       } else if (next == 'expired') {
         poller?.cancel();
-        setState(() { status = 'QR kedaluwarsa. Buat QR baru.'; });
+        setState(() => status = 'QR kedaluwarsa. Buat QR baru.');
       } else {
-        setState(() { status = next == 'scanned' ? 'QR dipindai — menunggu konfirmasi' : 'Menunggu pemindaian QR'; });
+        setState(() => status = next == 'scanned'
+          ? 'QR dipindai — menunggu konfirmasi' : 'Menunggu pemindaian QR');
       }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     }
   }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(backgroundColor: panel, title: const Text('HUBUNGKAN TIKTOK VIA QR')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 240, height: 240,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: Center(child: busy
-                ? const CircularProgressIndicator(color: novaBlue)
-                : qrUrl != null
-                  ? QrImageView(data: qrUrl!, version: QrVersions.auto, size: 220,
-                      backgroundColor: Colors.white, errorCorrectionLevel: QrErrorCorrectLevel.M)
-                  : const Icon(Icons.qr_code_2, size: 90, color: Colors.black38)),
-            ),
-            const SizedBox(width: 28),
-            Expanded(child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('SCAN DENGAN APLIKASI TIKTOK',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: novaBlue)),
-                const SizedBox(height: 12),
-                const Text('1. Buka TikTok di HP.\n2. Buka pemindai QR TikTok.\n3. Pindai kode di samping.\n4. Konfirmasi izin login.'),
-                const SizedBox(height: 14),
-                Text(status, style: const TextStyle(color: novaBlue, fontWeight: FontWeight.bold)),
-                if (error != null) Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(error!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 11))),
-                if (connectedName != null) Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.of(context).pop(connectedName),
-                    icon: const Icon(Icons.check_circle),
-                    label: const Text('SELESAI — MASUKKAN AKUN'))),
-                if (qrUrl == null && !busy) Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: OutlinedButton(onPressed: () {
-                    setState(() { error = null; busy = true; });
-                    _createQr();
-                  }, child: const Text('COBA LAGI'))),
-              ],
-            )),
-          ]),
-        ),
-      ),
-    ),
+    body: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: Padding(padding: const EdgeInsets.all(24), child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(width: 240, height: 240,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Center(child: busy ? const CircularProgressIndicator(color: novaBlue)
+              : qrUrl != null ? QrImageView(data: qrUrl!, version: QrVersions.auto,
+                  size: 220, backgroundColor: Colors.white)
+              : const Icon(Icons.qr_code_2, size: 90, color: Colors.black38))),
+          const SizedBox(width: 28),
+          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('SCAN DENGAN APLIKASI TIKTOK',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: novaBlue)),
+              const SizedBox(height: 12),
+              const Text('1. Buka TikTok di HP.\n2. Buka pemindai QR TikTok.\n3. Pindai kode di samping.\n4. Konfirmasi izin login.'),
+              const SizedBox(height: 14),
+              Text(status, style: const TextStyle(color: novaBlue, fontWeight: FontWeight.bold)),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+                child: Text(error!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 11))),
+              if (connectedName != null) Padding(padding: const EdgeInsets.only(top: 12),
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context).pop(connectedName),
+                  icon: const Icon(Icons.check_circle),
+                  label: const Text('SELESAI — MASUKKAN AKUN'))),
+              if (qrUrl == null && !busy) Padding(padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton(onPressed: () {
+                  setState(() { error = null; busy = true; }); _createQr();
+                }, child: const Text('COBA LAGI'))),
+            ])),
+        ],
+      )),
+    )),
   );
 }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:camera/camera.dart';
 import 'package:http/http.dart' as http;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
@@ -571,13 +572,20 @@ class _StudioPageState extends State<StudioPage> {
                 width: double.infinity,
                 decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: panel2)),
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.live_tv, size: 48, color: Colors.white24),
-                  SizedBox(height: 8),
-                  Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
-                  Text('Camera / screen preview will appear here',
-                    style: TextStyle(color: Colors.white30, fontSize: 11)),
-                ]),
+                child: sceneSources[scene]!.contains('Camera') && camera
+                    ? const LiveCameraPreview()
+                    : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const Icon(Icons.live_tv, size: 48, color: Colors.white24),
+                        const SizedBox(height: 8),
+                        const Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
+                        Text(
+                          sceneSources[scene]!.contains('Screen Capture')
+                            ? 'Screen capture belum diaktifkan — perlu izin sistem.'
+                            : 'Tambahkan sumber Camera untuk melihat preview.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white30, fontSize: 11),
+                        ),
+                      ]),
               )),
               const SizedBox(height: 10),
               StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
@@ -603,6 +611,108 @@ class _StudioPageState extends State<StudioPage> {
           ]),
         ),
       );
+}
+
+
+class LiveCameraPreview extends StatefulWidget {
+  const LiveCameraPreview({super.key});
+  @override
+  State<LiveCameraPreview> createState() => _LiveCameraPreviewState();
+}
+
+class _LiveCameraPreviewState extends State<LiveCameraPreview>
+    with WidgetsBindingObserver {
+  CameraController? controller;
+  String? error;
+  bool loading = true;
+  bool starting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    startCamera();
+  }
+
+  Future<void> startCamera() async {
+    if (starting) return;
+    starting = true;
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) throw Exception('Kamera tidak ditemukan.');
+      final selected = cameras.firstWhere(
+        (item) => item.lensDirection == CameraLensDirection.front,
+        orElse: () => cameras.first,
+      );
+      final next = CameraController(selected, ResolutionPreset.high, enableAudio: false);
+      await next.initialize();
+      if (!mounted) {
+        await next.dispose();
+        return;
+      }
+      controller = next;
+      setState(() { loading = false; error = null; });
+    } catch (e) {
+      if (mounted) setState(() { loading = false; error = 'Kamera tidak dapat dibuka: $e'; });
+    } finally {
+      starting = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      final current = controller;
+      controller = null;
+      current?.dispose();
+    } else if (state == AppLifecycleState.resumed && controller == null) {
+      loading = true;
+      startCamera();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = controller;
+    if (loading) return const Center(child: CircularProgressIndicator(color: novaBlue));
+    if (error != null || current == null || !current.value.isInitialized) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.videocam_off, size: 40, color: Colors.white38),
+          const SizedBox(height: 8),
+          Text(error ?? 'Preview kamera belum tersedia.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          TextButton(onPressed: () {
+            setState(() { loading = true; error = null; });
+            startCamera();
+          }, child: const Text('COBA LAGI')),
+        ]),
+      ));
+    }
+    final size = current.value.previewSize!;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: size.height,
+            height: size.width,
+            child: CameraPreview(current),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class StudioPanel extends StatelessWidget {

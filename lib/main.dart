@@ -362,11 +362,10 @@ class _StudioPageState extends State<StudioPage> {
   final List<String> scenes = ['Scene 1', 'Scene 2', 'Starting Soon'];
   final Map<String, List<String>> sceneSources = {
     'Scene 1': ['Camera'],
-    'Scene 2': ['Screen'],
+    'Scene 2': ['Screen Capture'],
     'Starting Soon': ['Overlay'],
   };
   String scene = 'Scene 1';
-  bool mic = true;
   bool camera = true;
 
   Future<void> addScene() async {
@@ -589,10 +588,15 @@ class _StudioPageState extends State<StudioPage> {
               const SizedBox(height: 10),
               StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
                 children: [
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Microphone', style: TextStyle(fontSize: 12)),
-                    value: mic, onChanged: (v) => setState(() => mic = v))),
+                  const Expanded(child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.mic_off, color: Colors.white38, size: 20),
+                    title: Text('Microphone belum aktif',
+                      style: TextStyle(fontSize: 11, color: Colors.white60)),
+                    subtitle: Text('Input audio belum terhubung ke output siaran.',
+                      style: TextStyle(fontSize: 9, color: Colors.white38)),
+                  )),
                   Expanded(child: SwitchListTile(
                     dense: true, contentPadding: EdgeInsets.zero,
                     title: const Text('Camera', style: TextStyle(fontSize: 12)),

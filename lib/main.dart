@@ -317,10 +317,12 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
                   onPressed: () => Navigator.of(context).pop(connectedName),
                   icon: const Icon(Icons.check_circle),
                   label: const Text('SELESAI — MASUKKAN AKUN'))),
-              if (qrUrl == null && !busy) Padding(padding: const EdgeInsets.only(top: 12),
+              if ((qrUrl == null || status.startsWith('QR kedaluwarsa')) && !busy) Padding(padding: const EdgeInsets.only(top: 12),
                 child: OutlinedButton(onPressed: () {
-                  setState(() { error = null; busy = true; }); _createQr();
-                }, child: const Text('COBA LAGI'))),
+                  poller?.cancel();
+                  setState(() { error = null; busy = true; qrUrl = null; sessionId = null; status = 'Meminta QR baru...'; });
+                  _createQr();
+                }, child: Text(qrUrl == null ? 'COBA LAGI' : 'BUAT QR BARU'))),
             ])),
         ],
       )),

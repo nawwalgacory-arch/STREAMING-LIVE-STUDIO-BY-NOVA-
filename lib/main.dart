@@ -664,9 +664,10 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview>
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
       final current = controller;
       controller = null;
+      if (mounted) setState(() { loading = true; });
       current?.dispose();
     } else if (state == AppLifecycleState.resumed && controller == null) {
-      loading = true;
+      if (mounted) setState(() { loading = true; error = null; });
       startCamera();
     }
   }

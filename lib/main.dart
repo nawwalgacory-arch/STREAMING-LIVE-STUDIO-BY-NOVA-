@@ -744,11 +744,12 @@ class _LiveScreenPreviewState extends State<LiveScreenPreview> {
     if (mounted) setState(() { initializing = false; });
   }
 
-  Future<void> _start() async {
+  Future<void> _start([dynamic source]) async {
     if (starting || sharing) return;
     setState(() { starting = true; error = null; });
     try {
       final stream = await ScreenSharePlugin.startScreenShare(
+        source: source,
         options: const ScreenShareOptions(audio: false),
         onStopped: () {
           if (mounted) setState(() {
@@ -774,6 +775,55 @@ class _LiveScreenPreviewState extends State<LiveScreenPreview> {
       if (mounted) setState(() {
         error = 'Screen Capture gagal: ' + e.toString();
         starting = false;
+      });
+    }
+  }
+
+  Future<void> _chooseDesktopSource() async {
+    try {
+      final sources = await ScreenSharePlugin.getSources(
+        types: [SourceType.Screen, SourceType.Window],
+      );
+      if (!mounted) return;
+      if (sources.isEmpty) {
+        setState(() => error = 'Tidak ada layar atau jendela yang tersedia.');
+        return;
+      }
+      final chosen = await showDialog<dynamic>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('PILIH LAYAR ATAU JENDELA'),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final source in sources)
+                  ListTile(
+                    leading: Icon(
+                      source.type == SourceType.Window
+                        ? Icons.web_asset : Icons.desktop_windows,
+                      color: novaBlue,
+                    ),
+                    title: Text(source.name),
+                    onTap: () => Navigator.pop(dialogContext, source),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('BATAL'),
+            ),
+          ],
+        ),
+      );
+      if (chosen != null) await _start(chosen);
+    } catch (e) {
+      if (mounted) setState(() {
+        error = 'Daftar layar tidak dapat dibuka: ' + e.toString();
       });
     }
   }
@@ -828,6 +878,14 @@ class _LiveScreenPreviewState extends State<LiveScreenPreview> {
           child: Text(error!, textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
         ),
+        if (ScreenSharePlugin.supportsSourceSelection) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: starting ? null : _chooseDesktopSource,
+            icon: const Icon(Icons.desktop_windows),
+            label: const Text('PILIH LAYAR / JENDELA'),
+          ),
+        ],
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: starting ? null : _start,

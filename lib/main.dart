@@ -116,10 +116,10 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: panel,
-        title: Text('Hubungkan $service'),
+        title: Text(service == 'TikTok' ? 'Hubungkan via QR TikTok' : 'Hubungkan $service'),
         content: Text(
-          'Koneksi resmi $service belum diaktifkan. NOVA perlu konfigurasi aplikasi developer, '
-          'redirect URI, dan layanan backend yang aman sebelum proses otorisasi bisa dijalankan. '
+          'QR resmi TikTok akan dibuat melalui Login Kit QR Authorization v2 setelah aplikasi NOVA terdaftar. Saat ini backend dan kredensial developer belum dikonfigurasi. '
+          'Backend aman diperlukan untuk membuat QR, memeriksa status pemindaian, dan menukar kode otorisasi. '
           'Status akun tidak akan ditandai terhubung sebelum otorisasi sungguhan berhasil.',
         ),
         actions: [
@@ -202,7 +202,7 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
         subtitle: Text(connected ? 'Terhubung' : 'Belum terhubung • Menunggu konfigurasi OAuth'),
         trailing: OutlinedButton(
           onPressed: connected ? null : onTap,
-          child: Text(connected ? 'TERHUBUNG' : 'HUBUNGKAN DENGAN $service'),
+          child: Text(connected ? 'TERHUBUNG' : (service == 'TikTok' ? 'HUBUNGKAN VIA QR' : 'HUBUNGKAN DENGAN YOUTUBE')),
         ),
       ),
     );

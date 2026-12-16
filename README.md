@@ -1,21 +1,21 @@
-# STREAMING LIVE STUDIO BY NOVA
+# STREAMING LIVE STUDIO BY NOVA — TikTok Edition
 
-Cross-platform live-production app concept for Android (landscape) and Windows, built with Flutter.
+Flutter app for Android (landscape) and Windows, focused on TikTok LIVE production.
 
-## Current starter scope
-- Platform selection: TikTok LIVE, YouTube LIVE, or both.
-- Landscape studio workspace with preview, scenes/sources, chat placeholders, and audio controls.
-- NOVA black-and-blue theme.
-- NOVA SUPER HD GRAPHICS settings page with device-aware quality profiles.
+## Current scope
+- TikTok LIVE is the only destination in the app's entry screen.
+- TikTok QR Authorization v2 integration scaffold.
+- NOVA studio workspace: scenes, sources, preview area, audio controls, chat panel.
+- NOVA SUPER HD GRAPHICS output profiles.
 
-## Important capability notes
-- The graphics page currently configures the app's own preview/stream output profile. It does **not** secretly raise the internal rendering quality of arbitrary third-party games or APKs.
-- Direct game graphics enhancement depends on Android/vendor support, game APIs, device capabilities, and permissions. A normal app cannot universally inject higher-resolution textures, unlock FPS, or alter another app's renderer.
-- TikTok and YouTube live output require authorized platform access and valid stream credentials/API integration. The starter UI does not claim to be connected or broadcasting until that integration is implemented and tested.
+## TikTok connection
+See [backend/README.md](backend/README.md) and [docs/TIKTOK_ACCOUNT_CONNECTION.md](docs/TIKTOK_ACCOUNT_CONNECTION.md). The QR login requires a registered TikTok Developer app, Login Kit enabled, Client Key, Client Secret, and a registered Redirect URI configured on the backend. The app must be deployed over HTTPS before real authorization can work.
+
+## Important LIVE limitation
+TikTok Login Kit authenticates a TikTok user and grants only the approved Login Kit scopes. It does **not** grant permission to publish a TikTok LIVE broadcast. LIVE publishing requires a separate TikTok-approved integration/API or an authorized streaming workflow. The START LIVE control remains disabled until a real, approved broadcast pipeline is implemented and tested.
+
+## Graphics limitation
+Graphics profiles configure NOVA's own preview/stream output. They cannot universally change the internal renderer or unlock higher FPS in arbitrary third-party games.
 
 ## Build
-The GitHub Actions workflow creates the Flutter platform folders and builds:
-- Android release APK
-- Windows release app bundle
-
-See the Actions tab for build artifacts after a successful run.
+GitHub Actions builds Android APK and Windows release artifacts. See Actions for the latest build status.

@@ -2,7 +2,7 @@
 
 ## Required user journey
 
-1. User selects **TikTok LIVE** (or TikTok + YouTube).
+1. User selects **TikTok LIVE**.
 2. NOVA shows a dedicated **Connect TikTok account** screen before opening the studio.
 3. User taps **Connect with TikTok** and completes TikTok's official authorization/consent flow.
 4. NOVA shows the authorized account identity and a clear connected/disconnected state.

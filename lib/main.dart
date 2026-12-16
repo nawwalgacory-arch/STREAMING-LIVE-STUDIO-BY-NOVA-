@@ -161,8 +161,15 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
                 style: const TextStyle(color: Colors.white60)),
               const SizedBox(height: 22),
               if (needsTikTok) _connectionTile(
-                'TikTok', tiktokConnected,
-                () => showSetupNotice('TikTok')),
+                tiktokDisplayName, tiktokConnected,
+                () async {
+                  final name = await Navigator.of(context).push<String>(MaterialPageRoute(
+                    builder: (_) => const TikTokQrPage()));
+                  if (name != null && mounted) setState(() {
+                    tiktokConnected = true;
+                    tiktokDisplayName = name;
+                  });
+                }),
               if (needsYouTube) _connectionTile(
                 'YouTube', youtubeConnected,
                 () => showSetupNotice('YouTube')),

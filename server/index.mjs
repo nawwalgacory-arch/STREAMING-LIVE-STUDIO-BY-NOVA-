@@ -57,8 +57,15 @@ const server = createServer(async (req, res) => {
         session.status = check.status || 'new';
         if (session.status === 'confirmed') {
           if (check.client_ticket !== session.ticket || check.state !== session.state) throw new Error('TikTok QR integrity check failed');
-          const callback = new URL(check.redirect_uri);
-          const code = callback.searchParams.get('code');
+          let code = null;
+          const callbackValue = check.redirect_uri || check.code;
+          if (callbackValue) {
+            if (callbackValue.startsWith('http://') || callbackValue.startsWith('https://')) {
+              code = new URL(callbackValue).searchParams.get('code');
+            } else {
+              code = callbackValue;
+            }
+          }
           if (!code) throw new Error('Authorization code missing');
           const tokens = await postForm('https://open.tiktokapis.com/v2/oauth/token/', {
             client_key: key, client_secret: secret, code, grant_type: 'authorization_code', redirect_uri: redirect });

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
+import 'package:screen_share_plugin/screen_share_plugin.dart';
 import 'package:http/http.dart' as http;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
@@ -574,18 +575,16 @@ class _StudioPageState extends State<StudioPage> {
                   border: Border.all(color: panel2)),
                 child: sceneSources[scene]!.contains('Camera') && camera
                     ? const LiveCameraPreview()
-                    : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.live_tv, size: 48, color: Colors.white24),
-                        const SizedBox(height: 8),
-                        const Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
-                        Text(
-                          sceneSources[scene]!.contains('Screen Capture')
-                            ? 'Screen capture belum diaktifkan — perlu izin sistem.'
-                            : 'Tambahkan sumber Camera untuk melihat preview.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white30, fontSize: 11),
-                        ),
-                      ]),
+                    : sceneSources[scene]!.contains('Screen Capture')
+                        ? const LiveScreenPreview()
+                        : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.live_tv, size: 48, color: Colors.white24),
+                            const SizedBox(height: 8),
+                            const Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
+                            const Text('Tambahkan sumber Camera atau Screen Capture.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.white30, fontSize: 11)),
+                          ]),
               )),
               const SizedBox(height: 10),
               StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
@@ -713,6 +712,133 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview>
         ),
       ),
     );
+  }
+}
+
+
+class LiveScreenPreview extends StatefulWidget {
+  const LiveScreenPreview({super.key});
+  @override
+  State<LiveScreenPreview> createState() => _LiveScreenPreviewState();
+}
+
+class _LiveScreenPreviewState extends State<LiveScreenPreview> {
+  final RTCVideoRenderer renderer = RTCVideoRenderer();
+  bool initializing = true;
+  bool sharing = false;
+  bool starting = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      await renderer.initialize();
+    } catch (e) {
+      error = 'Preview layar gagal disiapkan: ' + e.toString();
+    }
+    if (mounted) setState(() { initializing = false; });
+  }
+
+  Future<void> _start() async {
+    if (starting || sharing) return;
+    setState(() { starting = true; error = null; });
+    try {
+      final stream = await ScreenSharePlugin.startScreenShare(
+        options: const ScreenShareOptions(audio: false),
+        onStopped: () {
+          if (mounted) setState(() {
+            sharing = false;
+            renderer.srcObject = null;
+          });
+        },
+      );
+      if (!mounted) {
+        await ScreenSharePlugin.stopScreenShare();
+        return;
+      }
+      renderer.srcObject = stream;
+      setState(() { sharing = true; starting = false; });
+    } on ScreenShareException catch (e) {
+      if (mounted) setState(() {
+        error = e.code == 'PERMISSION_DENIED'
+          ? 'Izin berbagi layar ditolak.'
+          : 'Screen Capture gagal: ' + e.code;
+        starting = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() {
+        error = 'Screen Capture gagal: ' + e.toString();
+        starting = false;
+      });
+    }
+  }
+
+  Future<void> _stop() async {
+    await ScreenSharePlugin.stopScreenShare();
+    if (mounted) setState(() {
+      sharing = false;
+      renderer.srcObject = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (sharing) ScreenSharePlugin.stopScreenShare();
+    renderer.srcObject = null;
+    renderer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (initializing) {
+      return const Center(child: CircularProgressIndicator(color: novaBlue));
+    }
+    if (sharing) {
+      return Stack(fit: StackFit.expand, children: [
+        RTCVideoView(renderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain),
+        Positioned(
+          right: 12, top: 12,
+          child: FilledButton.icon(
+            onPressed: _stop,
+            icon: const Icon(Icons.stop_circle),
+            label: const Text('STOP SHARE'),
+          ),
+        ),
+      ]);
+    }
+    return Center(child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.screen_share, size: 48, color: Colors.white38),
+        const SizedBox(height: 10),
+        const Text('SCREEN CAPTURE',
+          style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('Tekan tombol untuk meminta izin berbagi layar dari sistem.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white38, fontSize: 11)),
+        if (error != null) Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(error!, textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: starting ? null : _start,
+          icon: starting
+            ? const SizedBox(width: 16, height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.screen_share),
+          label: Text(starting ? 'MEMULAI...' : 'MULAI BAGIKAN LAYAR'),
+        ),
+      ]),
+    ));
   }
 }
 

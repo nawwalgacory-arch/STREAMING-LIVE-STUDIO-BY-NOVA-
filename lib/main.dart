@@ -398,6 +398,39 @@ class _StudioPageState extends State<StudioPage> {
     });
   }
 
+  Future<void> renameScene(String oldName) async {
+    final controller = TextEditingController(text: oldName);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('Ubah nama scene'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Nama scene'),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('BATAL')),
+          FilledButton(onPressed: () =>
+            Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('SIMPAN')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || name == oldName ||
+        (scenes.contains(name) && name != oldName)) return;
+    setState(() {
+      final index = scenes.indexOf(oldName);
+      scenes[index] = name;
+      sceneSources[name] = sceneSources.remove(oldName)!;
+      if (scene == oldName) scene = name;
+    });
+  }
+
   Future<void> addSource() async {
     const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Text Overlay'];
     final selected = await showModalBottomSheet<String>(
@@ -419,6 +452,12 @@ class _StudioPageState extends State<StudioPage> {
       )),
     );
     if (selected == null) return;
+    if (sceneSources[scene]!.contains(selected)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$selected sudah ada di scene ini.')));
+      return;
+    }
     setState(() => sceneSources[scene]!.add(selected));
   }
 
@@ -473,12 +512,21 @@ class _StudioPageState extends State<StudioPage> {
                         selectedTileColor: novaBlue.withValues(alpha: .18),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                         title: Text(s, style: const TextStyle(fontSize: 11)),
-                        trailing: scenes.length > 1 ? IconButton(
-                          tooltip: 'Hapus scene',
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.close, size: 15),
-                          onPressed: () => removeScene(s),
-                        ) : null,
+                        trailing: PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          iconSize: 17,
+                          onSelected: (action) {
+                            if (action == 'rename') renameScene(s);
+                            if (action == 'delete') removeScene(s);
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: 'rename',
+                              child: Text('Ubah nama')),
+                            if (scenes.length > 1)
+                              const PopupMenuItem(value: 'delete',
+                                child: Text('Hapus scene')),
+                          ],
+                        ),
                         onTap: () => setState(() => scene = s),
                       ),
                   ],

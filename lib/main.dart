@@ -65,20 +65,13 @@ class PlatformPage extends StatelessWidget {
                     const Text('PILIH PLATFORM LIVE',
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(child: PlatformCard(
-                          title: 'TikTok LIVE', icon: Icons.music_note,
-                          onTap: () => openConnection(context, 'TikTok LIVE'))),
-                        const SizedBox(width: 14),
-                        Expanded(child: PlatformCard(
-                          title: 'YouTube LIVE', icon: Icons.play_circle_fill,
-                          onTap: () => openConnection(context, 'YouTube LIVE'))),
-                        const SizedBox(width: 14),
-                        Expanded(child: PlatformCard(
-                          title: 'LIVE BERSAMAAN', icon: Icons.cast,
-                          onTap: () => openConnection(context, 'TikTok + YouTube'))),
-                      ],
+                    SizedBox(
+                      width: 360,
+                      child: PlatformCard(
+                        title: 'TIKTOK LIVE',
+                        icon: Icons.music_note,
+                        onTap: () => openConnection(context, 'TikTok LIVE'),
+                      ),
                     ),
                   ],
                 ),

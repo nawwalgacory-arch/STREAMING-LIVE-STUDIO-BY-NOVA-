@@ -38,7 +38,7 @@ jobs:
           }
           '''
           if "androidx.concurrent:concurrent-futures:1.2.0" not in content:
-              content += "\\n" + block
+              content += "\n" + block
               gradle_file.write_text(content)
           print("Configured CameraX dependency for Android plugin subprojects")
           PY

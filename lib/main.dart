@@ -357,9 +357,83 @@ class StudioPage extends StatefulWidget {
 }
 
 class _StudioPageState extends State<StudioPage> {
+  final List<String> scenes = ['Scene 1', 'Scene 2', 'Starting Soon'];
+  final Map<String, List<String>> sceneSources = {
+    'Scene 1': ['Camera'],
+    'Scene 2': ['Screen'],
+    'Starting Soon': ['Overlay'],
+  };
   String scene = 'Scene 1';
   bool mic = true;
   bool camera = true;
+
+  Future<void> addScene() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('Tambah scene'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Nama scene baru'),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('BATAL')),
+          FilledButton(onPressed: () =>
+            Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('TAMBAH')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || scenes.contains(name)) return;
+    setState(() {
+      scenes.add(name);
+      sceneSources[name] = [];
+      scene = name;
+    });
+  }
+
+  Future<void> addSource() async {
+    const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Text Overlay'];
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: panel,
+      builder: (sheetContext) => SafeArea(child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ListTile(title: Text('TAMBAH SUMBER')),
+          for (final item in choices)
+            ListTile(leading: Icon(
+              item == 'Camera' ? Icons.videocam :
+              item == 'Screen Capture' ? Icons.desktop_windows :
+              item == 'Image Overlay' ? Icons.image : Icons.title,
+              color: novaBlue),
+              title: Text(item),
+              onTap: () => Navigator.pop(sheetContext, item)),
+        ],
+      )),
+    );
+    if (selected == null) return;
+    setState(() => sceneSources[scene]!.add(selected));
+  }
+
+  void removeSource(String source) {
+    setState(() => sceneSources[scene]!.remove(source));
+  }
+
+  void removeScene(String name) {
+    if (scenes.length <= 1) return;
+    setState(() {
+      scenes.remove(name);
+      sceneSources.remove(name);
+      if (scene == name) scene = scenes.first;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -381,18 +455,66 @@ class _StudioPageState extends State<StudioPage> {
         body: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 150, child: StudioPanel(title: 'SCENES', child: Column(
+            SizedBox(width: 190, child: StudioPanel(title: 'SCENES & SOURCES', child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final s in ['Scene 1', 'Scene 2', 'Starting Soon'])
-                  ListTile(dense: true, selected: scene == s,
-                    selectedTileColor: novaBlue.withValues(alpha: .18),
-                    title: Text(s, style: const TextStyle(fontSize: 12)),
-                    onTap: () => setState(() => scene = s)),
+                Row(children: [
+                  const Expanded(child: Text('SCENES',
+                    style: TextStyle(color: Colors.white54, fontSize: 10))),
+                  IconButton(tooltip: 'Tambah scene', visualDensity: VisualDensity.compact,
+                    onPressed: addScene, icon: const Icon(Icons.add, size: 18)),
+                ]),
+                Expanded(flex: 5, child: ListView(
+                  children: [
+                    for (final s in scenes)
+                      ListTile(
+                        dense: true,
+                        selected: scene == s,
+                        selectedTileColor: novaBlue.withValues(alpha: .18),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                        title: Text(s, style: const TextStyle(fontSize: 11)),
+                        trailing: scenes.length > 1 ? IconButton(
+                          tooltip: 'Hapus scene',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.close, size: 15),
+                          onPressed: () => removeScene(s),
+                        ) : null,
+                        onTap: () => setState(() => scene = s),
+                      ),
+                  ],
+                )),
                 const Divider(),
-                const Text('SOURCES', style: TextStyle(color: Colors.white54)),
-                const ListTile(dense: true, leading: Icon(Icons.videocam, size: 17), title: Text('Camera', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.desktop_windows, size: 17), title: Text('Screen', style: TextStyle(fontSize: 12))),
-                const ListTile(dense: true, leading: Icon(Icons.image, size: 17), title: Text('Overlay', style: TextStyle(fontSize: 12))),
+                Row(children: [
+                  const Expanded(child: Text('SOURCES',
+                    style: TextStyle(color: Colors.white54, fontSize: 10))),
+                  IconButton(tooltip: 'Tambah sumber', visualDensity: VisualDensity.compact,
+                    onPressed: addSource, icon: const Icon(Icons.add, size: 18)),
+                ]),
+                Expanded(flex: 4, child: ListView(
+                  children: [
+                    for (final source in sceneSources[scene]!)
+                      ListTile(
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                        leading: Icon(
+                          source == 'Camera' ? Icons.videocam :
+                          source == 'Screen Capture' ? Icons.desktop_windows :
+                          source == 'Image Overlay' ? Icons.image : Icons.title,
+                          size: 17, color: novaBlue),
+                        title: Text(source, style: const TextStyle(fontSize: 10)),
+                        trailing: IconButton(
+                          tooltip: 'Hapus sumber',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.close, size: 14),
+                          onPressed: () => removeSource(source),
+                        ),
+                      ),
+                    if (sceneSources[scene]!.isEmpty)
+                      const Padding(padding: EdgeInsets.all(8),
+                        child: Text('Belum ada sumber',
+                          style: TextStyle(color: Colors.white30, fontSize: 10))),
+                  ],
+                )),
               ],
             ))),
             const SizedBox(width: 10),

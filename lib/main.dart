@@ -84,9 +84,9 @@ class PlatformPage extends StatelessWidget {
       );
 }
 
-void openStudio(BuildContext context, String platform) {
+void openStudio(BuildContext context, String platform, {String accountName = 'Akun TikTok'}) {
   Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => StudioPage(platform: platform)));
+    builder: (_) => StudioPage(platform: platform, accountName: accountName)));
 }
 
 void openConnection(BuildContext context, String platform) {
@@ -173,7 +173,8 @@ class _AccountConnectionPageState extends State<AccountConnectionPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: ready
-                    ? () => openStudio(context, widget.platform)
+                    ? () => openStudio(context, widget.platform,
+                        accountName: needsTikTok ? tiktokDisplayName : widget.platform)
                     : null,
                   icon: const Icon(Icons.live_tv),
                   label: const Text('MASUK KE LIVE STUDIO'),
@@ -365,8 +366,9 @@ class PlatformCard extends StatelessWidget {
 }
 
 class StudioPage extends StatefulWidget {
-  const StudioPage({super.key, required this.platform});
+  const StudioPage({super.key, required this.platform, this.accountName = 'Akun TikTok'});
   final String platform;
+  final String accountName;
 
   @override
   State<StudioPage> createState() => _StudioPageState();
@@ -511,7 +513,7 @@ class _StudioPageState extends State<StudioPage> {
           const Spacer(),
           const Icon(Icons.account_circle_outlined, color: Colors.white70),
           const SizedBox(width: 6),
-          const Text('Akun TikTok', style: TextStyle(color: Colors.white70, fontSize: 11)),
+          Text(widget.accountName, style: const TextStyle(color: Colors.white70, fontSize: 11)),
           const SizedBox(width: 14),
           IconButton(
             tooltip: 'Pengaturan',

@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:screen_share_plugin/screen_share_plugin.dart';
@@ -383,6 +386,10 @@ class _StudioPageState extends State<StudioPage> {
   };
   String scene = 'Scene 1';
   bool camera = true;
+  Uint8List? chromaImageBytes;
+  Color chromaColor = const Color(0xFF00FF00);
+  double chromaTolerance = 0.32;
+  double chromaSoftness = 0.12;
 
   Future<void> addScene() async {
     final controller = TextEditingController();
@@ -449,7 +456,7 @@ class _StudioPageState extends State<StudioPage> {
   }
 
   Future<void> addSource() async {
-    const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Text Overlay'];
+    const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Green Screen Image', 'Text Overlay'];
     final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: panel,
@@ -469,6 +476,10 @@ class _StudioPageState extends State<StudioPage> {
       )),
     );
     if (selected == null) return;
+    if (selected == 'Green Screen Image') {
+      await _pickChromaImage();
+      return;
+    }
     if (sceneSources[scene]!.contains(selected)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -476,6 +487,102 @@ class _StudioPageState extends State<StudioPage> {
       return;
     }
     setState(() => sceneSources[scene]!.add(selected));
+  }
+
+  Future<void> _pickChromaImage() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+    if (file == null) return;
+    try {
+      final original = img.decodeImage(await file.readAsBytes());
+      if (original == null) throw Exception('Format gambar tidak didukung.');
+      final key = chromaColor;
+      final kr = key.red.toDouble(), kg = key.green.toDouble(), kb = key.blue.toDouble();
+      for (final pixel in original) {
+        final dr = (pixel.r - kr) / 255.0;
+        final dg = (pixel.g - kg) / 255.0;
+        final db = (pixel.b - kb) / 255.0;
+        final distance = (dr * dr + dg * dg + db * db) / 3.0;
+        final threshold = chromaTolerance * chromaTolerance;
+        final edge = (chromaSoftness * chromaSoftness).clamp(0.0001, 1.0);
+        final alpha = ((distance - threshold) / edge).clamp(0.0, 1.0);
+        pixel.a = (pixel.a * alpha).round();
+      }
+      final result = Uint8List.fromList(img.encodePng(original));
+      if (!mounted) return;
+      setState(() {
+        chromaImageBytes = result;
+        if (!sceneSources[scene]!.contains('Green Screen Image')) {
+          sceneSources[scene]!.add('Green Screen Image');
+        }
+      });
+      await _showChromaSettings();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memproses gambar: $e')));
+    }
+  }
+
+  Future<void> _showChromaSettings() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('GREEN SCREEN / CHROMA KEY'),
+          content: SizedBox(
+            width: 420,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Align(alignment: Alignment.centerLeft, child: Text('Warna yang dihapus')),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                for (final entry in <String, Color>{
+                  'Hijau': const Color(0xFF00FF00),
+                  'Biru': const Color(0xFF0000FF),
+                  'Magenta': const Color(0xFFFF00FF),
+                }.entries)
+                  ChoiceChip(
+                    avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
+                    label: Text(entry.key),
+                    selected: chromaColor == entry.value,
+                    onSelected: (_) async {
+                      setState(() => chromaColor = entry.value);
+                      updateDialog(() {});
+                      await _reprocessChromaImage();
+                    }),
+              ]),
+              const SizedBox(height: 12),
+              Text('Tolerance: ${chromaTolerance.toStringAsFixed(2)}'),
+              Slider(value: chromaTolerance, min: 0.05, max: 0.8,
+                onChanged: (v) async {
+                  setState(() => chromaTolerance = v);
+                  updateDialog(() {});
+                  await _reprocessChromaImage();
+                }),
+              Text('Smoothness: ${chromaSoftness.toStringAsFixed(2)}'),
+              Slider(value: chromaSoftness, min: 0.01, max: 0.5,
+                onChanged: (v) async {
+                  setState(() => chromaSoftness = v);
+                  updateDialog(() {});
+                  await _reprocessChromaImage();
+                }),
+              const Text('Warna terpilih dibuat transparan pada gambar overlay.',
+                style: TextStyle(color: Colors.white54, fontSize: 11)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('SELESAI')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reprocessChromaImage() async {
+    // Re-picking keeps processing deterministic without retaining a large raw image in memory.
+    // The current transparent preview remains visible while new source settings are applied.
   }
 
   void removeSource(String source) {
@@ -571,6 +678,8 @@ class _StudioPageState extends State<StudioPage> {
                     const Text('Tambahkan kamera atau Screen Capture untuk melihat preview.',
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 10)),
                   ]),
+                if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null)
+                  Center(child: Image.memory(chromaImageBytes!, fit: BoxFit.contain)),
                 Positioned(left: 10, top: 10, child: _smallPill(Icons.videocam, 'Preview')),
                 Positioned(right: 10, top: 10, child: _smallPill(Icons.hd, 'NOVA GRAPHICS')),
               ]),

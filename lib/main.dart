@@ -271,9 +271,12 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
         throw Exception('Backend tidak mengirim session ID dan QR URL resmi.');
       }
       final parsedQrUrl = Uri.tryParse(receivedQrUrl);
-      if (parsedQrUrl == null || parsedQrUrl.scheme != 'https' ||
-          parsedQrUrl.host.isEmpty) {
-        throw Exception('URL QR dari backend tidak valid atau bukan HTTPS.');
+      // TikTok's official QR Login Kit returns an aweme://authorize deep link,
+      // not an HTTPS URL. Accept only that exact trusted URI shape.
+      if (parsedQrUrl == null || parsedQrUrl.scheme != 'aweme' ||
+          parsedQrUrl.host != 'authorize' ||
+          !parsedQrUrl.queryParameters.containsKey('client_ticket')) {
+        throw Exception('Tautan QR resmi TikTok tidak valid.');
       }
       if (!mounted) return;
       setState(() {

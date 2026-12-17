@@ -938,7 +938,7 @@ class _StudioPageState extends State<StudioPage> {
                 _controlTile(Icons.mic_off, 'Mikrofon', false, null),
                 _controlTile(Icons.volume_up, 'Audio', true, null),
                 _controlTile(Icons.videocam, 'Kamera', camera, (v) => setState(() => camera = v)),
-                _controlTile(Icons.auto_awesome, 'Efek', false, () =>
+                _controlTile(Icons.auto_awesome, 'Efek', false, (v) =>
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const GraphicsPage()))),
               ]),
             ),

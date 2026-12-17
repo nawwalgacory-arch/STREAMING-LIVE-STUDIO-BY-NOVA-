@@ -326,7 +326,7 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
                   onPressed: () => Navigator.of(context).pop(connectedName),
                   icon: const Icon(Icons.check_circle),
                   label: const Text('SELESAI — MASUKKAN AKUN'))),
-              if ((qrUrl == null || status.startsWith('QR kedaluwarsa')) && !busy) Padding(padding: const EdgeInsets.only(top: 12),
+              if ((qrUrl == null || status.startsWith('QR kedaluwarsa') || status.startsWith('Verifikasi QR ditolak')) && !busy) Padding(padding: const EdgeInsets.only(top: 12),
                 child: OutlinedButton(onPressed: () {
                   poller?.cancel();
                   setState(() { error = null; busy = true; qrUrl = null; sessionId = null; status = 'Meminta QR baru...'; });

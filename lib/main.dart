@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_commons/google_mlkit_commons.dart';
+import 'package:google_mlkit_selfie_segmentation/google_mlkit_selfie_segmentation.dart';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:screen_share_plugin/screen_share_plugin.dart';
@@ -387,6 +389,8 @@ class _StudioPageState extends State<StudioPage> {
   String scene = 'Scene 1';
   bool camera = true;
   Uint8List? chromaImageBytes;
+  final List<Uint8List> overlayImageBytes = [];
+  final List<String> overlayImageNames = [];
   Uint8List? chromaOriginalBytes;
   Color chromaColor = const Color(0xFF00FF00);
   Color chromaBackdropColor = const Color(0xFF101827);
@@ -458,7 +462,7 @@ class _StudioPageState extends State<StudioPage> {
   }
 
   Future<void> addSource() async {
-    const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Green Screen Image', 'Text Overlay'];
+    const choices = ['Camera', 'Screen Capture', 'Image Overlay', 'Remove Background', 'Green Screen Image', 'Text Overlay'];
     final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: panel,
@@ -470,7 +474,8 @@ class _StudioPageState extends State<StudioPage> {
             ListTile(leading: Icon(
               item == 'Camera' ? Icons.videocam :
               item == 'Screen Capture' ? Icons.desktop_windows :
-              item == 'Image Overlay' ? Icons.image : Icons.title,
+              item == 'Image Overlay' ? Icons.image :
+              item == 'Remove Background' ? Icons.auto_fix_off : Icons.title,
               color: novaBlue),
               title: Text(item),
               onTap: () => Navigator.pop(sheetContext, item)),
@@ -482,6 +487,14 @@ class _StudioPageState extends State<StudioPage> {
       await _pickChromaImage();
       return;
     }
+    if (selected == 'Image Overlay') {
+      await _pickOverlayImages();
+      return;
+    }
+    if (selected == 'Remove Background') {
+      await _removeImageBackground();
+      return;
+    }
     if (sceneSources[scene]!.contains(selected)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -489,6 +502,139 @@ class _StudioPageState extends State<StudioPage> {
       return;
     }
     setState(() => sceneSources[scene]!.add(selected));
+  }
+
+  Future<void> _pickOverlayImages() async {
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage(imageQuality: 100);
+    if (files.isEmpty) return;
+    try {
+      final bytes = <Uint8List>[];
+      final names = <String>[];
+      for (final file in files) {
+        bytes.add(await file.readAsBytes());
+        names.add(file.name);
+      }
+      if (!mounted) return;
+      setState(() {
+        overlayImageBytes.addAll(bytes);
+        overlayImageNames.addAll(names);
+        if (!sceneSources[scene]!.contains('Image Overlay')) {
+          sceneSources[scene]!.add('Image Overlay');
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${files.length} gambar ditambahkan ke overlay.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memuat gambar: $e')));
+    }
+  }
+
+  Future<void> _manageOverlayImages() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          backgroundColor: panel,
+          title: Text('IMAGE OVERLAY (${overlayImageBytes.length})'),
+          content: SizedBox(
+            width: 460,
+            child: overlayImageBytes.isEmpty
+              ? const Text('Belum ada gambar. Tambahkan beberapa gambar sekaligus.')
+              : SizedBox(
+                  height: 300,
+                  child: ListView.builder(
+                    itemCount: overlayImageBytes.length,
+                    itemBuilder: (context, index) => ListTile(
+                      leading: Image.memory(overlayImageBytes[index], width: 54, height: 42, fit: BoxFit.contain),
+                      title: Text(overlayImageNames[index], maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('Layer ${index + 1}'),
+                      trailing: IconButton(
+                        tooltip: 'Hapus gambar',
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                        onPressed: () {
+                          setState(() {
+                            overlayImageBytes.removeAt(index);
+                            overlayImageNames.removeAt(index);
+                            if (overlayImageBytes.isEmpty) {
+                              sceneSources[scene]!.remove('Image Overlay');
+                            }
+                          });
+                          refresh(() {});
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                await _pickOverlayImages();
+              },
+              icon: const Icon(Icons.add_photo_alternate),
+              label: const Text('TAMBAH GAMBAR'),
+            ),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('SELESAI')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeImageBackground() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+    if (file == null) return;
+    final segmenter = SelfieSegmenter(
+      mode: SegmenterMode.single,
+      enableRawSizeMask: false,
+    );
+    try {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Menganalisis objek dan menghapus latar...')));
+      }
+      final input = InputImage.fromFilePath(file.path);
+      final mask = await segmenter.processImage(input);
+      if (mask == null) throw Exception('Objek utama tidak terdeteksi.');
+      final decoded = img.decodeImage(await file.readAsBytes());
+      if (decoded == null) throw Exception('Format gambar tidak didukung.');
+      final maskWidth = mask.width;
+      final maskHeight = mask.height;
+      final confidence = mask.confidences;
+      for (var y = 0; y < decoded.height; y++) {
+        final my = (y * maskHeight / decoded.height).floor().clamp(0, maskHeight - 1);
+        for (var x = 0; x < decoded.width; x++) {
+          final mx = (x * maskWidth / decoded.width).floor().clamp(0, maskWidth - 1);
+          final index = my * maskWidth + mx;
+          final alpha = confidence[index].clamp(0.0, 1.0);
+          final pixel = decoded.getPixel(x, y);
+          pixel.a = (pixel.a * alpha).round();
+        }
+      }
+      final png = Uint8List.fromList(img.encodePng(decoded));
+      if (!mounted) return;
+      setState(() {
+        overlayImageBytes.add(png);
+        overlayImageNames.add('${file.name} (latar dihapus)');
+        if (!sceneSources[scene]!.contains('Image Overlay')) {
+          sceneSources[scene]!.add('Image Overlay');
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Latar berhasil diproses. Gambar transparan ditambahkan ke scene.')));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus latar: $e')));
+      }
+    } finally {
+      await segmenter.close();
+    }
   }
 
   Future<void> _pickChromaImage() async {
@@ -731,9 +877,18 @@ class _StudioPageState extends State<StudioPage> {
                     const Text('NOVA LIVE PREVIEW', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.4)),
                     const SizedBox(height: 5),
                     Text('Scene: $scene', style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                    const Text('Tambahkan kamera, Screen Capture, atau Green Screen Image.',
+                    const Text('Tambahkan kamera, Screen Capture, atau gambar overlay.',
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 10)),
                   ]),
+                if (sceneSources[scene]!.contains('Image Overlay'))
+                  for (var i = 0; i < overlayImageBytes.length; i++)
+                    Center(child: Image.memory(
+                      overlayImageBytes[i],
+                      key: ValueKey('nova-overlay-$i-${overlayImageNames[i]}'),
+                      fit: BoxFit.contain,
+                      width: 180,
+                      height: 180,
+                    )),
                 Positioned(left: 10, top: 10, child: _smallPill(Icons.videocam, 'Preview')),
                 Positioned(right: 10, top: 10, child: _smallPill(Icons.hd, 'NOVA GRAPHICS')),
               ]),

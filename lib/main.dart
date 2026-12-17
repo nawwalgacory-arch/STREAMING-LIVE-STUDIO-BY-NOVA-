@@ -239,26 +239,59 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
   @override
   void dispose() { poller?.cancel(); super.dispose(); }
   Future<void> _createQr() async {
-    if (novaApiBaseUrl.isEmpty) {
-      setState(() { busy = false; error = 'Server NOVA belum dikonfigurasi.'; });
+    final configuredUrl = novaApiBaseUrl.trim();
+    if (configuredUrl.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        busy = false;
+        qrUrl = null;
+        error = 'QR resmi belum tersedia. APK ini dibuat tanpa alamat backend NOVA. Backend HTTPS dan konfigurasi TikTok Login Kit harus disiapkan terlebih dahulu.';
+      });
       return;
     }
     try {
-      final response = await http.post(Uri.parse(novaApiBaseUrl + '/api/tiktok/qr'))
+      final baseUri = Uri.parse(configuredUrl);
+      if (baseUri.scheme != 'https' || baseUri.host.isEmpty) {
+        throw Exception('Alamat backend harus berupa URL HTTPS yang valid.');
+      }
+      final response = await http.post(baseUri.resolve('/api/tiktok/qr'))
           .timeout(const Duration(seconds: 20));
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal meminta QR');
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('Respons backend NOVA tidak valid.');
+      }
+      final data = decoded;
+      if (response.statusCode != 200) {
+        throw Exception(data['error'] ?? 'Backend gagal meminta QR TikTok.');
+      }
+      final receivedSessionId = data['session_id'];
+      final receivedQrUrl = data['qr_url'];
+      if (receivedSessionId is! String || receivedSessionId.isEmpty ||
+          receivedQrUrl is! String || receivedQrUrl.isEmpty) {
+        throw Exception('Backend tidak mengirim session ID dan QR URL resmi.');
+      }
+      final parsedQrUrl = Uri.tryParse(receivedQrUrl);
+      if (parsedQrUrl == null || parsedQrUrl.scheme != 'https' ||
+          parsedQrUrl.host.isEmpty) {
+        throw Exception('URL QR dari backend tidak valid atau bukan HTTPS.');
+      }
       if (!mounted) return;
       setState(() {
-        sessionId = data['session_id'] as String?;
-        qrUrl = data['qr_url'] as String?;
+        sessionId = receivedSessionId;
+        qrUrl = receivedQrUrl;
+        error = null;
         status = 'Menunggu pemindaian QR';
         busy = false;
       });
-      if (sessionId != null) poller = Timer.periodic(
+      poller?.cancel();
+      poller = Timer.periodic(
         const Duration(seconds: 3), (_) => _checkStatus());
     } catch (e) {
-      if (mounted) setState(() { busy = false; error = e.toString(); });
+      if (mounted) setState(() {
+        busy = false;
+        qrUrl = null;
+        error = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
   Future<void> _checkStatus() async {

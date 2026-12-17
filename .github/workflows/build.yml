@@ -30,10 +30,8 @@ jobs:
           content = gradle_file.read_text()
           block = '''
           subprojects {
-              afterEvaluate {
-                  if (configurations.findByName("implementation") != null) {
-                      dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
-                  }
+              plugins.withId("com.android.library") {
+                  dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
               }
           }
           '''

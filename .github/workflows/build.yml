@@ -19,6 +19,16 @@ jobs:
           channel: stable
       - name: Generate Android platform
         run: flutter create . --platforms=android
+      - name: Set Android minimum SDK for ML Kit
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+          content = content.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+          path.write_text(content)
+          print("Set Android minSdk to 23 for ML Kit segmentation")
+          PY
       - name: Add CameraX transitive AndroidX dependency to plugin modules
         run: |
           python - <<'PY'

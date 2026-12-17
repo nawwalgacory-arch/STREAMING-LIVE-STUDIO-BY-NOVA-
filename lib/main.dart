@@ -299,10 +299,15 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
     if (id == null || connectedName != null || checking) return;
     checking = true;
     try {
+      final baseUri = Uri.parse(novaApiBaseUrl.trim());
       final response = await http.get(
-        Uri.parse(novaApiBaseUrl + '/api/tiktok/qr/' + id))
+        baseUri.resolve('/api/tiktok/qr/${Uri.encodeComponent(id)}'))
         .timeout(const Duration(seconds: 12));
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('Respons status backend NOVA tidak valid.');
+      }
+      final data = decoded;
       if (response.statusCode == 404 || response.statusCode == 410) {
         poller?.cancel();
         if (mounted) setState(() => status = 'QR kedaluwarsa. Buat QR baru.');

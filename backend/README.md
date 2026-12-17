@@ -8,6 +8,7 @@ Node.js 20+ backend for TikTok Login Kit QR Code Authorization v2.
 3. Set `ALLOWED_ORIGINS` to the deployed NOVA app origins where applicable.
 4. Run `npm install`, then `npm start`.
 5. Set Flutter build define `NOVA_API_BASE_URL=https://your-server`.
+6. For GitHub Actions APK builds, add the repository Actions variable `NOVA_API_BASE_URL` with the deployed HTTPS backend base URL. Without this variable, the APK builds but TikTok QR login will show that the NOVA server is not configured.
 
 ## Routes
 - `GET /health`

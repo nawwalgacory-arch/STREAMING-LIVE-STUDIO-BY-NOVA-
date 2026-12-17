@@ -389,8 +389,10 @@ class _StudioPageState extends State<StudioPage> {
   String scene = 'Scene 1';
   bool camera = true;
   Uint8List? chromaImageBytes;
-  final List<Uint8List> overlayImageBytes = [];
-  final List<String> overlayImageNames = [];
+  final Map<String, List<Uint8List>> sceneOverlayImages = {};
+  final Map<String, List<String>> sceneOverlayNames = {};
+  List<Uint8List> get currentOverlayImages => sceneOverlayImages.putIfAbsent(scene, () => []);
+  List<String> get currentOverlayNames => sceneOverlayNames.putIfAbsent(scene, () => []);
   Uint8List? chromaOriginalBytes;
   Color chromaColor = const Color(0xFF00FF00);
   Color chromaBackdropColor = const Color(0xFF101827);
@@ -457,6 +459,8 @@ class _StudioPageState extends State<StudioPage> {
       final index = scenes.indexOf(oldName);
       scenes[index] = name;
       sceneSources[name] = sceneSources.remove(oldName)!;
+      if (sceneOverlayImages.containsKey(oldName)) sceneOverlayImages[name] = sceneOverlayImages.remove(oldName)!;
+      if (sceneOverlayNames.containsKey(oldName)) sceneOverlayNames[name] = sceneOverlayNames.remove(oldName)!;
       if (scene == oldName) scene = name;
     });
   }
@@ -517,8 +521,8 @@ class _StudioPageState extends State<StudioPage> {
       }
       if (!mounted) return;
       setState(() {
-        overlayImageBytes.addAll(bytes);
-        overlayImageNames.addAll(names);
+        currentOverlayImages.addAll(bytes);
+        currentOverlayNames.addAll(names);
         if (!sceneSources[scene]!.contains('Image Overlay')) {
           sceneSources[scene]!.add('Image Overlay');
         }
@@ -538,27 +542,27 @@ class _StudioPageState extends State<StudioPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) => AlertDialog(
           backgroundColor: panel,
-          title: Text('IMAGE OVERLAY (${overlayImageBytes.length})'),
+          title: Text('IMAGE OVERLAY (${currentOverlayImages.length})'),
           content: SizedBox(
             width: 460,
-            child: overlayImageBytes.isEmpty
+            child: currentOverlayImages.isEmpty
               ? const Text('Belum ada gambar. Tambahkan beberapa gambar sekaligus.')
               : SizedBox(
                   height: 300,
                   child: ListView.builder(
-                    itemCount: overlayImageBytes.length,
+                    itemCount: currentOverlayImages.length,
                     itemBuilder: (context, index) => ListTile(
-                      leading: Image.memory(overlayImageBytes[index], width: 54, height: 42, fit: BoxFit.contain),
-                      title: Text(overlayImageNames[index], maxLines: 1, overflow: TextOverflow.ellipsis),
+                      leading: Image.memory(currentOverlayImages[index], width: 54, height: 42, fit: BoxFit.contain),
+                      title: Text(currentOverlayNames[index], maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('Layer ${index + 1}'),
                       trailing: IconButton(
                         tooltip: 'Hapus gambar',
                         icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                         onPressed: () {
                           setState(() {
-                            overlayImageBytes.removeAt(index);
-                            overlayImageNames.removeAt(index);
-                            if (overlayImageBytes.isEmpty) {
+                            currentOverlayImages.removeAt(index);
+                            currentOverlayNames.removeAt(index);
+                            if (currentOverlayImages.isEmpty) {
                               sceneSources[scene]!.remove('Image Overlay');
                             }
                           });
@@ -619,8 +623,8 @@ class _StudioPageState extends State<StudioPage> {
       final png = Uint8List.fromList(img.encodePng(decoded));
       if (!mounted) return;
       setState(() {
-        overlayImageBytes.add(png);
-        overlayImageNames.add('${file.name} (latar dihapus)');
+        currentOverlayImages.add(png);
+        currentOverlayNames.add('${file.name} (latar dihapus)');
         if (!sceneSources[scene]!.contains('Image Overlay')) {
           sceneSources[scene]!.add('Image Overlay');
         }
@@ -793,6 +797,8 @@ class _StudioPageState extends State<StudioPage> {
     setState(() {
       scenes.remove(name);
       sceneSources.remove(name);
+      sceneOverlayImages.remove(name);
+      sceneOverlayNames.remove(name);
       if (scene == name) scene = scenes.first;
     });
   }
@@ -881,10 +887,10 @@ class _StudioPageState extends State<StudioPage> {
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 10)),
                   ]),
                 if (sceneSources[scene]!.contains('Image Overlay'))
-                  for (var i = 0; i < overlayImageBytes.length; i++)
+                  for (var i = 0; i < currentOverlayImages.length; i++)
                     Center(child: Image.memory(
-                      overlayImageBytes[i],
-                      key: ValueKey('nova-overlay-$i-${overlayImageNames[i]}'),
+                      currentOverlayImages[i],
+                      key: ValueKey('nova-overlay-$i-${currentOverlayNames[i]}'),
                       fit: BoxFit.contain,
                       width: 180,
                       height: 180,
@@ -907,6 +913,9 @@ class _StudioPageState extends State<StudioPage> {
                       onPressed: addScene, icon: const Icon(Icons.add, size: 17)),
                     IconButton(tooltip: 'Kelola sumber', visualDensity: VisualDensity.compact,
                       onPressed: addSource, icon: const Icon(Icons.add_box_outlined, size: 17)),
+                    IconButton(tooltip: 'Kelola gambar overlay', visualDensity: VisualDensity.compact,
+                      onPressed: _manageOverlayImages,
+                      icon: const Icon(Icons.photo_library_outlined, size: 17)),
                   ]),
                   Expanded(child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final s in scenes)

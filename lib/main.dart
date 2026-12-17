@@ -717,9 +717,10 @@ class _StudioPageState extends State<StudioPage> {
                 color: Colors.black, borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: novaBlue.withValues(alpha: .35))),
               child: Stack(fit: StackFit.expand, children: [
-                if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null)
+                if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null) ...[
                   ColoredBox(color: chromaBackdropColor),
-                if (sceneSources[scene]!.contains('Camera') && camera)
+                  Center(child: Image.memory(chromaImageBytes!, fit: BoxFit.contain)),
+                ] else if (sceneSources[scene]!.contains('Camera') && camera)
                   const LiveCameraPreview()
                 else if (sceneSources[scene]!.contains('Screen Capture'))
                   const LiveScreenPreview()
@@ -730,11 +731,9 @@ class _StudioPageState extends State<StudioPage> {
                     const Text('NOVA LIVE PREVIEW', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.4)),
                     const SizedBox(height: 5),
                     Text('Scene: $scene', style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                    const Text('Tambahkan kamera atau Screen Capture untuk melihat preview.',
+                    const Text('Tambahkan kamera, Screen Capture, atau Green Screen Image.',
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 10)),
                   ]),
-                if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null)
-                  Center(child: Image.memory(chromaImageBytes!, fit: BoxFit.contain)),
                 Positioned(left: 10, top: 10, child: _smallPill(Icons.videocam, 'Preview')),
                 Positioned(right: 10, top: 10, child: _smallPill(Icons.hd, 'NOVA GRAPHICS')),
               ]),

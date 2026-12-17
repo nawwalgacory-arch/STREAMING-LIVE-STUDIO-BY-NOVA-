@@ -227,6 +227,7 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
   String status = 'Meminta QR resmi dari TikTok...';
   Timer? poller;
   bool busy = true;
+  bool checking = false;
   @override
   void initState() { super.initState(); _createQr(); }
   @override
@@ -256,12 +257,23 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
   }
   Future<void> _checkStatus() async {
     final id = sessionId;
-    if (id == null || connectedName != null) return;
+    if (id == null || connectedName != null || checking) return;
+    checking = true;
     try {
       final response = await http.get(
         Uri.parse(novaApiBaseUrl + '/api/tiktok/qr/' + id))
         .timeout(const Duration(seconds: 12));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 404 || response.statusCode == 410) {
+        poller?.cancel();
+        if (mounted) setState(() => status = 'QR kedaluwarsa. Buat QR baru.');
+        return;
+      }
+      if (response.statusCode == 409) {
+        poller?.cancel();
+        if (mounted) setState(() => status = 'Verifikasi QR ditolak. Buat QR baru.');
+        return;
+      }
       if (response.statusCode != 200) throw Exception(data['error'] ?? 'Gagal memeriksa QR');
       final next = data['status'] as String? ?? 'new';
       if (!mounted) return;
@@ -280,6 +292,8 @@ class _TikTokQrPageState extends State<TikTokQrPage> {
       }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
+    } finally {
+      checking = false;
     }
   }
   @override

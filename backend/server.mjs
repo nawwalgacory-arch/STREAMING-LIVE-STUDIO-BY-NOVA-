@@ -9,10 +9,36 @@ app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '16kb' }));
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
+// Native Android requests may omit Origin. Browser origins must be explicitly allow-listed.
 app.use(cors({ origin(origin, cb) {
-  if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true);
+  if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
   return cb(new Error('Origin not allowed'));
 }}));
+app.use('/api/tiktok', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store, max-age=0');
+  res.set('Pragma', 'no-cache');
+  next();
+});
+
+// Lightweight per-process abuse protection. Use a shared rate-limit store for multi-instance deployments.
+const requestBuckets = new Map();
+function rateLimit({ windowMs, max, keyPrefix }) {
+  return (req, res, next) => {
+    const key = keyPrefix + ':' + (req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    let bucket = requestBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      requestBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > max) {
+      res.set('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
+    }
+    next();
+  };
+}
 
 const CLIENT_KEY = process.env.TIKTOK_CLIENT_KEY;
 const CLIENT_SECRET = process.env.TIKTOK_CLIENT_SECRET;
@@ -25,6 +51,15 @@ const accounts = new Map();
 function requiredConfig(res) {
   if (!CLIENT_KEY || !CLIENT_SECRET || !REDIRECT_URI) {
     res.status(503).json({ error: 'TikTok Client Key, Client Secret, or Redirect URI is not configured on the NOVA server.' });
+    return false;
+  }
+  let redirect;
+  try { redirect = new URL(REDIRECT_URI); } catch {
+    res.status(503).json({ error: 'TikTok Redirect URI on the NOVA server is invalid.' });
+    return false;
+  }
+  if (redirect.protocol !== 'https:') {
+    res.status(503).json({ error: 'TikTok Redirect URI must use HTTPS.' });
     return false;
   }
   return true;
@@ -48,7 +83,7 @@ async function postForm(url, fields) {
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'nova-tiktok-auth' }));
 
-app.post('/api/tiktok/qr', async (_req, res) => {
+app.post('/api/tiktok/qr', rateLimit({ windowMs: 10 * 60 * 1000, max: 8, keyPrefix: 'qr-create' }), async (_req, res) => {
   if (!requiredConfig(res)) return;
   cleanExpired();
   try {
@@ -76,7 +111,7 @@ app.post('/api/tiktok/qr', async (_req, res) => {
   }
 });
 
-app.get('/api/tiktok/qr/:id', async (req, res) => {
+app.get('/api/tiktok/qr/:id', rateLimit({ windowMs: 60 * 1000, max: 45, keyPrefix: 'qr-poll' }), async (req, res) => {
   if (!requiredConfig(res)) return;
   cleanExpired();
   const session = sessions.get(req.params.id);

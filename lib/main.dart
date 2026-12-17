@@ -789,7 +789,16 @@ class _StudioPageState extends State<StudioPage> {
   }
 
   void removeSource(String source) {
-    setState(() => sceneSources[scene]!.remove(source));
+    setState(() {
+      sceneSources[scene]!.remove(source);
+      if (source == 'Image Overlay') {
+        sceneOverlayImages.remove(scene);
+        sceneOverlayNames.remove(scene);
+      } else if (source == 'Green Screen Image') {
+        chromaImageBytes = null;
+        chromaOriginalBytes = null;
+      }
+    });
   }
 
   void removeScene(String name) {

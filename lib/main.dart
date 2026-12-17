@@ -387,6 +387,7 @@ class _StudioPageState extends State<StudioPage> {
   String scene = 'Scene 1';
   bool camera = true;
   Uint8List? chromaImageBytes;
+  Uint8List? chromaOriginalBytes;
   Color chromaColor = const Color(0xFF00FF00);
   double chromaTolerance = 0.32;
   double chromaSoftness = 0.12;
@@ -494,24 +495,10 @@ class _StudioPageState extends State<StudioPage> {
     final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
     if (file == null) return;
     try {
-      final original = img.decodeImage(await file.readAsBytes());
-      if (original == null) throw Exception('Format gambar tidak didukung.');
-      final key = chromaColor;
-      final kr = key.red.toDouble(), kg = key.green.toDouble(), kb = key.blue.toDouble();
-      for (final pixel in original) {
-        final dr = (pixel.r - kr) / 255.0;
-        final dg = (pixel.g - kg) / 255.0;
-        final db = (pixel.b - kb) / 255.0;
-        final distance = (dr * dr + dg * dg + db * db) / 3.0;
-        final threshold = chromaTolerance * chromaTolerance;
-        final edge = (chromaSoftness * chromaSoftness).clamp(0.0001, 1.0);
-        final alpha = ((distance - threshold) / edge).clamp(0.0, 1.0);
-        pixel.a = (pixel.a * alpha).round();
-      }
-      final result = Uint8List.fromList(img.encodePng(original));
+      chromaOriginalBytes = await file.readAsBytes();
+      await _reprocessChromaImage();
       if (!mounted) return;
       setState(() {
-        chromaImageBytes = result;
         if (!sceneSources[scene]!.contains('Green Screen Image')) {
           sceneSources[scene]!.add('Green Screen Image');
         }
@@ -581,8 +568,25 @@ class _StudioPageState extends State<StudioPage> {
   }
 
   Future<void> _reprocessChromaImage() async {
-    // Re-picking keeps processing deterministic without retaining a large raw image in memory.
-    // The current transparent preview remains visible while new source settings are applied.
+    final source = chromaOriginalBytes;
+    if (source == null) return;
+    final original = img.decodeImage(source);
+    if (original == null) throw Exception('Format gambar tidak didukung.');
+    final kr = chromaColor.red.toDouble();
+    final kg = chromaColor.green.toDouble();
+    final kb = chromaColor.blue.toDouble();
+    final threshold = chromaTolerance * chromaTolerance;
+    final edge = (chromaSoftness * chromaSoftness).clamp(0.0001, 1.0);
+    for (final pixel in original) {
+      final dr = (pixel.r - kr) / 255.0;
+      final dg = (pixel.g - kg) / 255.0;
+      final db = (pixel.b - kb) / 255.0;
+      final distance = (dr * dr + dg * dg + db * db) / 3.0;
+      final alpha = ((distance - threshold) / edge).clamp(0.0, 1.0);
+      pixel.a = (pixel.a * alpha).round();
+    }
+    final processed = Uint8List.fromList(img.encodePng(original));
+    if (mounted) setState(() => chromaImageBytes = processed);
   }
 
   void removeSource(String source) {

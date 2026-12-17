@@ -557,6 +557,37 @@ class _StudioPageState extends State<StudioPage> {
                     selected: chromaBackdropColor == entry.value,
                     onSelected: (_) => setState(() => chromaBackdropColor = entry.value)),
               ]),
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                onPressed: () async {
+                  final hex = TextEditingController(
+                    text: chromaColor.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase());
+                  final value = await showDialog<String>(
+                    context: dialogContext,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: panel,
+                      title: const Text('WARNA KUSTOM (HEX)'),
+                      content: TextField(
+                        controller: hex,
+                        maxLength: 6,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(prefixText: '#', hintText: '00FF00'),
+                      ),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('BATAL')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, hex.text), child: const Text('PAKAI')),
+                      ],
+                    ),
+                  );
+                  hex.dispose();
+                  if (value == null) return;
+                  final parsed = int.tryParse(value.replaceAll('#', ''), radix: 16);
+                  if (parsed == null || value.replaceAll('#', '').length != 6) return;
+                  setState(() => chromaColor = Color(0xFF000000 | parsed));
+                  updateDialog(() {});
+                  await _reprocessChromaImage();
+                },
+                icon: const Icon(Icons.colorize, size: 16),
+                label: const Text('Pilih warna kustom'))),
               const SizedBox(height: 12),
               Text('Tolerance: ${chromaTolerance.toStringAsFixed(2)}'),
               Slider(value: chromaTolerance, min: 0.05, max: 0.8,

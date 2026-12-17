@@ -389,6 +389,7 @@ class _StudioPageState extends State<StudioPage> {
   Uint8List? chromaImageBytes;
   Uint8List? chromaOriginalBytes;
   Color chromaColor = const Color(0xFF00FF00);
+  Color chromaBackdropColor = const Color(0xFF101827);
   double chromaTolerance = 0.32;
   double chromaSoftness = 0.12;
 
@@ -539,6 +540,23 @@ class _StudioPageState extends State<StudioPage> {
                       await _reprocessChromaImage();
                     }),
               ]),
+              const SizedBox(height: 14),
+              const Align(alignment: Alignment.centerLeft, child: Text('Warna latar pengganti')),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                for (final entry in <String, Color>{
+                  'Gelap': const Color(0xFF101827),
+                  'Putih': Colors.white,
+                  'Biru': const Color(0xFF164B9A),
+                  'Ungu': const Color(0xFF552A83),
+                  'Hitam': Colors.black,
+                }.entries)
+                  ChoiceChip(
+                    avatar: CircleAvatar(backgroundColor: entry.value, radius: 8),
+                    label: Text(entry.key),
+                    selected: chromaBackdropColor == entry.value,
+                    onSelected: (_) => setState(() => chromaBackdropColor = entry.value)),
+              ]),
               const SizedBox(height: 12),
               Text('Tolerance: ${chromaTolerance.toStringAsFixed(2)}'),
               Slider(value: chromaTolerance, min: 0.05, max: 0.8,
@@ -668,6 +686,8 @@ class _StudioPageState extends State<StudioPage> {
                 color: Colors.black, borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: novaBlue.withValues(alpha: .35))),
               child: Stack(fit: StackFit.expand, children: [
+                if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null)
+                  ColoredBox(color: chromaBackdropColor),
                 if (sceneSources[scene]!.contains('Camera') && camera)
                   const LiveCameraPreview()
                 else if (sceneSources[scene]!.contains('Screen Capture'))

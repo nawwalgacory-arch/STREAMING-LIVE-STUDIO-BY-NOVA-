@@ -491,143 +491,252 @@ class _StudioPageState extends State<StudioPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: panel,
-          title: const Text('NOVA  /  LIVE STUDIO',
-            style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-          actions: [
-            Center(child: Text(widget.platform, style: const TextStyle(color: novaBlue))),
-            const SizedBox(width: 16),
-            IconButton(
-              tooltip: 'NOVA SUPER HD GRAPHICS',
-              onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const GraphicsPage())),
-              icon: const Icon(Icons.high_quality, color: novaBlue)),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 190, child: StudioPanel(title: 'SCENES & SOURCES', child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  const Expanded(child: Text('SCENES',
-                    style: TextStyle(color: Colors.white54, fontSize: 10))),
-                  IconButton(tooltip: 'Tambah scene', visualDensity: VisualDensity.compact,
-                    onPressed: addScene, icon: const Icon(Icons.add, size: 18)),
-                ]),
-                Expanded(flex: 5, child: ListView(
-                  children: [
+    body: SafeArea(child: Column(children: [
+      Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: const BoxDecoration(
+          color: Color(0xFF05070B),
+          border: Border(bottom: BorderSide(color: Colors.white12))),
+        child: Row(children: [
+          const Icon(Icons.bolt, color: novaBlue, size: 28),
+          const SizedBox(width: 7),
+          const Text('NOVA', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          const Text(' LIVE STUDIO', style: TextStyle(fontSize: 14, color: novaBlue, fontWeight: FontWeight.w800)),
+          const SizedBox(width: 18),
+          const VerticalDivider(color: Colors.white24, indent: 10, endIndent: 10),
+          const Icon(Icons.music_note, color: Colors.white, size: 20),
+          const SizedBox(width: 4),
+          const Text('TikTok', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Spacer(),
+          const Icon(Icons.account_circle_outlined, color: Colors.white70),
+          const SizedBox(width: 6),
+          const Text('Akun TikTok', style: TextStyle(color: Colors.white70, fontSize: 11)),
+          const SizedBox(width: 14),
+          IconButton(
+            tooltip: 'Pengaturan',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Pengaturan studio akan dibuka di menu berikutnya.'))),
+            icon: const Icon(Icons.settings, color: Colors.white70)),
+        ]),
+      ),
+      Expanded(child: Padding(
+        padding: const EdgeInsets.all(9),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            width: 126,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(15)),
+            child: Column(children: [
+              _navItem(Icons.home_rounded, 'Beranda', true, () {}),
+              _navItem(Icons.sports_esports, 'Game Panel', false, () =>
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Game Panel sedang disiapkan.')))),
+              _navItem(Icons.auto_awesome, 'Grafis & Filter', false, () =>
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const GraphicsPage()))),
+              _navItem(Icons.layers, 'Scene', false, () => _showSceneManager()),
+              _navItem(Icons.videocam, 'Kamera', false, () => setState(() => camera = !camera)),
+              _navItem(Icons.mic, 'Audio', false, () =>
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mikrofon belum terhubung ke output siaran.')))),
+              _navItem(Icons.bar_chart, 'Performa', false, () =>
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Monitor performa perangkat sedang disiapkan.')))),
+              _navItem(Icons.settings, 'Pengaturan', false, () =>
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengaturan studio sedang disiapkan.')))),
+              const Spacer(),
+              _navItem(Icons.logout, 'Keluar', false, () => Navigator.of(context).popUntil((route) => route.isFirst)),
+            ]),
+          ),
+          const SizedBox(width: 9),
+          Expanded(flex: 6, child: Column(children: [
+            Expanded(child: Container(
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.black, borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: novaBlue.withValues(alpha: .35))),
+              child: Stack(fit: StackFit.expand, children: [
+                if (sceneSources[scene]!.contains('Camera') && camera)
+                  const LiveCameraPreview()
+                else if (sceneSources[scene]!.contains('Screen Capture'))
+                  const LiveScreenPreview()
+                else
+                  Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.live_tv, size: 46, color: Colors.white24),
+                    const SizedBox(height: 8),
+                    const Text('NOVA LIVE PREVIEW', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.4)),
+                    const SizedBox(height: 5),
+                    Text('Scene: $scene', style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                    const Text('Tambahkan kamera atau Screen Capture untuk melihat preview.',
+                      textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 10)),
+                  ]),
+                Positioned(left: 10, top: 10, child: _smallPill(Icons.videocam, 'Preview')),
+                Positioned(right: 10, top: 10, child: _smallPill(Icons.hd, 'NOVA GRAPHICS')),
+              ]),
+            )),
+            const SizedBox(height: 8),
+            Container(
+              height: 84,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(13)),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Text('SCENE', style: TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.bold)),
+                    const Spacer(),
+                    IconButton(tooltip: 'Tambah scene', visualDensity: VisualDensity.compact,
+                      onPressed: addScene, icon: const Icon(Icons.add, size: 17)),
+                    IconButton(tooltip: 'Kelola sumber', visualDensity: VisualDensity.compact,
+                      onPressed: addSource, icon: const Icon(Icons.add_box_outlined, size: 17)),
+                  ]),
+                  Expanded(child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final s in scenes)
-                      ListTile(
-                        dense: true,
+                      Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(
+                        label: Text(s, style: const TextStyle(fontSize: 10)),
                         selected: scene == s,
-                        selectedTileColor: novaBlue.withValues(alpha: .18),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                        title: Text(s, style: const TextStyle(fontSize: 11)),
-                        trailing: PopupMenuButton<String>(
-                          padding: EdgeInsets.zero,
-                          iconSize: 17,
-                          onSelected: (action) {
-                            if (action == 'rename') renameScene(s);
-                            if (action == 'delete') removeScene(s);
-                          },
-                          itemBuilder: (_) => [
-                            const PopupMenuItem(value: 'rename',
-                              child: Text('Ubah nama')),
-                            if (scenes.length > 1)
-                              const PopupMenuItem(value: 'delete',
-                                child: Text('Hapus scene')),
-                          ],
-                        ),
-                        onTap: () => setState(() => scene = s),
-                      ),
-                  ],
-                )),
-                const Divider(),
-                Row(children: [
-                  const Expanded(child: Text('SOURCES',
-                    style: TextStyle(color: Colors.white54, fontSize: 10))),
-                  IconButton(tooltip: 'Tambah sumber', visualDensity: VisualDensity.compact,
-                    onPressed: addSource, icon: const Icon(Icons.add, size: 18)),
+                        onSelected: (_) => setState(() => scene = s))),
+                  ])),
+                ])),
+                const VerticalDivider(color: Colors.white12, indent: 5, endIndent: 5),
+                _controlTile(Icons.mic_off, 'Mikrofon', false, null),
+                _controlTile(Icons.volume_up, 'Audio', true, null),
+                _controlTile(Icons.videocam, 'Kamera', camera, (v) => setState(() => camera = v)),
+                _controlTile(Icons.auto_awesome, 'Efek', false, () =>
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const GraphicsPage()))),
+              ]),
+            ),
+            const SizedBox(height: 7),
+            Container(
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(11)),
+              child: Row(children: [
+                const Icon(Icons.signal_cellular_alt, color: Colors.greenAccent, size: 19),
+                const SizedBox(width: 6),
+                const Text('Preview lokal', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                const VerticalDivider(color: Colors.white12, indent: 8, endIndent: 8),
+                const Icon(Icons.memory, size: 17, color: Colors.white54),
+                const SizedBox(width: 4),
+                const Text('Performa perangkat', style: TextStyle(fontSize: 10, color: Colors.white54)),
+                const Spacer(),
+                const Icon(Icons.info_outline, size: 15, color: Colors.orangeAccent),
+                const SizedBox(width: 5),
+                const Text('LIVE belum tersedia — integrasi resmi diperlukan',
+                  style: TextStyle(fontSize: 9, color: Colors.orangeAccent)),
+              ]),
+            ),
+          ])),
+          const SizedBox(width: 9),
+          SizedBox(width: 218, child: Column(children: [
+            Expanded(child: Container(
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
+              child: Column(children: [
+                Container(
+                  height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
+                  child: const Row(children: [
+                    Text('Chat LIVE', style: TextStyle(fontWeight: FontWeight.w800)),
+                    Spacer(),
+                    Text('Penonton —', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                  ]),
+                ),
+                const Expanded(child: Center(child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.music_note, size: 35, color: Colors.white24),
+                    SizedBox(height: 9),
+                    Text('Chat TikTok akan tampil saat integrasi LIVE tersedia.',
+                      textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10)),
+                  ]),
+                ))),
+              ]),
+            )),
+            const SizedBox(height: 9),
+            SizedBox(width: double.infinity, height: 66,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFE9004F),
+                  disabledBackgroundColor: const Color(0xFF641B35),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                onPressed: null,
+                icon: const Icon(Icons.wifi_tethering, size: 25),
+                label: const Text('GO LIVE', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              )),
+          ])),
+        ]),
+      )),
+    ])),
+  );
+
+  Widget _navItem(IconData icon, String label, bool selected, VoidCallback onTap) =>
+    Padding(padding: const EdgeInsets.only(bottom: 4), child: Material(
+      color: selected ? novaBlue.withValues(alpha: .24) : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: SizedBox(height: 49, child: Row(children: [
+          const SizedBox(width: 9),
+          Icon(icon, size: 19, color: selected ? Colors.white : Colors.white70),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              color: selected ? Colors.white : Colors.white70))),
+        ])),
+      ),
+    ));
+
+  Widget _smallPill(IconData icon, String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .65), borderRadius: BorderRadius.circular(20)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: novaBlue),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
+    ]),
+  );
+
+  Widget _controlTile(IconData icon, String label, bool enabled, ValueChanged<bool>? onChanged) =>
+    SizedBox(width: 62, child: InkWell(
+      onTap: onChanged == null ? null : () => onChanged(!enabled),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 18, color: enabled ? novaBlue : Colors.white70),
+        const SizedBox(height: 3),
+        Text(label, style: const TextStyle(fontSize: 9), maxLines: 1),
+        if (onChanged != null) Icon(enabled ? Icons.toggle_on : Icons.toggle_off,
+          size: 17, color: enabled ? novaBlue : Colors.white38),
+      ]),
+    ));
+
+  void _showSceneManager() {
+    showModalBottomSheet<void>(
+      context: context, backgroundColor: panel,
+      builder: (ctx) => SafeArea(child: SizedBox(height: 260, child: Column(children: [
+        const ListTile(title: Text('SCENE & SOURCES')),
+        Expanded(child: ListView(children: [
+          for (final s in scenes)
+            ListTile(
+              leading: Icon(scene == s ? Icons.radio_button_checked : Icons.layers, color: novaBlue),
+              title: Text(s),
+              subtitle: Text((sceneSources[s] ?? []).join(', ').isEmpty ? 'Belum ada sumber' : sceneSources[s]!.join(', ')),
+              trailing: PopupMenuButton<String>(
+                onSelected: (v) { Navigator.pop(ctx); if (v == 'rename') renameScene(s); if (v == 'delete') removeScene(s); },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'rename', child: Text('Ubah nama')),
+                  if (scenes.length > 1) const PopupMenuItem(value: 'delete', child: Text('Hapus')),
                 ]),
-                Expanded(flex: 4, child: ListView(
-                  children: [
-                    for (final source in sceneSources[scene]!)
-                      ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                        leading: Icon(
-                          source == 'Camera' ? Icons.videocam :
-                          source == 'Screen Capture' ? Icons.desktop_windows :
-                          source == 'Image Overlay' ? Icons.image : Icons.title,
-                          size: 17, color: novaBlue),
-                        title: Text(source, style: const TextStyle(fontSize: 10)),
-                        trailing: IconButton(
-                          tooltip: 'Hapus sumber',
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.close, size: 14),
-                          onPressed: () => removeSource(source),
-                        ),
-                      ),
-                    if (sceneSources[scene]!.isEmpty)
-                      const Padding(padding: EdgeInsets.all(8),
-                        child: Text('Belum ada sumber',
-                          style: TextStyle(color: Colors.white30, fontSize: 10))),
-                  ],
-                )),
-              ],
-            ))),
-            const SizedBox(width: 10),
-            Expanded(flex: 5, child: Column(children: [
-              Expanded(child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: panel2)),
-                child: sceneSources[scene]!.contains('Camera') && camera
-                    ? const LiveCameraPreview()
-                    : sceneSources[scene]!.contains('Screen Capture')
-                        ? const LiveScreenPreview()
-                        : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.live_tv, size: 48, color: Colors.white24),
-                            const SizedBox(height: 8),
-                            const Text('LIVE PREVIEW', style: TextStyle(color: Colors.white54, letterSpacing: 2)),
-                            const Text('Tambahkan sumber Camera atau Screen Capture.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white30, fontSize: 11)),
-                          ]),
-              )),
-              const SizedBox(height: 10),
-              StudioPanel(title: 'AUDIO & CONTROLS', child: Row(
-                children: [
-                  const Expanded(child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.mic_off, color: Colors.white38, size: 20),
-                    title: Text('Microphone belum aktif',
-                      style: TextStyle(fontSize: 11, color: Colors.white60)),
-                    subtitle: Text('Input audio belum terhubung ke output siaran.',
-                      style: TextStyle(fontSize: 9, color: Colors.white38)),
-                  )),
-                  Expanded(child: SwitchListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    title: const Text('Camera', style: TextStyle(fontSize: 12)),
-                    value: camera, onChanged: (v) => setState(() => camera = v))),
-                  FilledButton.icon(onPressed: null,
-                    icon: const Icon(Icons.circle, color: Colors.white54),
-                    label: const Text('START LIVE')),
-                ],
-              )),
-            ])),
-            const SizedBox(width: 10),
-            SizedBox(width: 205, child: StudioPanel(title: 'LIVE CHAT', child: const Center(
-              child: Text('Chat platform belum terhubung', textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white38, fontSize: 12))))),
-          ]),
-        ),
-      );
+              onTap: () { setState(() => scene = s); Navigator.pop(ctx); },
+            ),
+        ])),
+        Padding(padding: const EdgeInsets.all(8), child: Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: () { Navigator.pop(ctx); addScene(); },
+            icon: const Icon(Icons.add), label: const Text('Tambah Scene'))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton.icon(onPressed: () { Navigator.pop(ctx); addSource(); },
+            icon: const Icon(Icons.add_box), label: const Text('Tambah Source'))),
+        ])),
+      ]))),
+    );
+  }
 }
 
 

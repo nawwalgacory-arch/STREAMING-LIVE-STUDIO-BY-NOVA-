@@ -36,7 +36,7 @@ jobs:
           storePassword=$NOVA_ANDROID_KEYSTORE_PASSWORD
           keyPassword=$NOVA_ANDROID_KEY_PASSWORD
           keyAlias=$NOVA_ANDROID_KEY_ALIAS
-          storeFile=nova-upload-key.jks
+          storeFile=../nova-upload-key.jks
           EOF
           python - <<'PY'
           from pathlib import Path

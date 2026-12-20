@@ -19,6 +19,61 @@ jobs:
           channel: stable
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.nova
+      - name: Configure stable Android release signing when secrets are available
+        shell: bash
+        env:
+          NOVA_ANDROID_KEYSTORE_BASE64: ${{ secrets.NOVA_ANDROID_KEYSTORE_BASE64 }}
+          NOVA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
+          NOVA_ANDROID_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
+          NOVA_ANDROID_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$NOVA_ANDROID_KEYSTORE_BASE64" ] || [ -z "$NOVA_ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$NOVA_ANDROID_KEY_ALIAS" ] || [ -z "$NOVA_ANDROID_KEY_PASSWORD" ]; then
+            echo "::warning::Stable release keystore secrets are not configured; this build will use Flutter's temporary debug signing. Do not register this fingerprint for production TikTok setup."
+            exit 0
+          fi
+          printf '%s' "$NOVA_ANDROID_KEYSTORE_BASE64" | base64 --decode > android/nova-upload-key.jks
+          cat > android/key.properties <<EOF
+          storePassword=$NOVA_ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$NOVA_ANDROID_KEY_PASSWORD
+          keyAlias=$NOVA_ANDROID_KEY_ALIAS
+          storeFile=nova-upload-key.jks
+          EOF
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+          if "val keystoreProperties = Properties()" not in content:
+              imports = '''import java.util.Properties
+
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(keystorePropertiesFile.inputStream())
+          }
+
+          '''
+              content = imports + content
+          signing = '''    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          '''
+          if 'create("release")' not in content:
+              content = content.replace("    buildTypes {", signing + "    buildTypes {", 1)
+          content = content.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")'
+          )
+          if 'signingConfig = signingConfigs.getByName("release")' not in content:
+              raise SystemExit("Could not configure release signing in generated Gradle file")
+          path.write_text(content)
+          print("Configured release signing without printing secret values")
+          PY
       - name: Set Android minimum SDK for ML Kit
         run: |
           python - <<'PY'

@@ -18,7 +18,7 @@ jobs:
         with:
           channel: stable
       - name: Generate Android platform
-        run: flutter create . --platforms=android
+        run: flutter create . --platforms=android --org com.nova
       - name: Set Android minimum SDK for ML Kit
         run: |
           python - <<'PY'
@@ -53,6 +53,13 @@ jobs:
       - run: flutter pub get
       - name: Build Android release APK
         run: flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
+      - name: Verify Android application ID and signing certificate
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          echo "Android application ID:"
+          $ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK"
+          echo "Signing certificate details (SHA-256):"
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --print-certs "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: nova-live-studio-android-apk

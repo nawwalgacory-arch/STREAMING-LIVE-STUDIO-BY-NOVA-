@@ -429,6 +429,7 @@ class _StudioPageState extends State<StudioPage> {
   };
   String scene = 'Scene 1';
   bool camera = true;
+  bool performanceMode = true;
   // Selected canvas format; the app window itself stays landscape.
   bool portraitOutput = false;
   Uint8List? chromaImageBytes;
@@ -855,6 +856,56 @@ class _StudioPageState extends State<StudioPage> {
     });
   }
 
+  void _showLiveOptimizer() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          backgroundColor: panel,
+          title: const Row(children: [
+            Icon(Icons.speed, color: novaBlue),
+            SizedBox(width: 8),
+            Text('NOVA LIVE OPTIMIZER'),
+          ]),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: performanceMode,
+                  activeColor: novaBlue,
+                  title: const Text('Mode stabilitas'),
+                  subtitle: const Text('Menggunakan resolusi preview kamera Medium untuk mengurangi beban pemrosesan.'),
+                  onChanged: (value) {
+                    setState(() => performanceMode = value);
+                    updateDialog(() {});
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                const Text('Mode aktif: prioritas stabilitas',
+                  style: TextStyle(color: novaBlue, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                const Text(
+                  'NOVA belum dapat mengatur ping operator/Wi-Fi atau mengunci FPS game lain. Pengaturan ini hanya mengurangi beban preview kamera. Optimasi encoder dan jaringan siaran akan dihubungkan setelah jalur LIVE resmi tersedia.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('SELESAI'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(child: Column(children: [
@@ -904,8 +955,7 @@ class _StudioPageState extends State<StudioPage> {
               _navItem(Icons.videocam, 'Kamera', false, () => setState(() => camera = !camera)),
               _navItem(Icons.mic, 'Audio', false, () =>
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mikrofon belum terhubung ke output siaran.')))),
-              _navItem(Icons.bar_chart, 'Performa', false, () =>
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Monitor performa perangkat sedang disiapkan.')))),
+              _navItem(Icons.bar_chart, 'Performa', false, () => _showLiveOptimizer()),
               _navItem(Icons.settings, 'Pengaturan', false, () =>
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengaturan studio sedang disiapkan.')))),
               const Spacer(),
@@ -927,7 +977,10 @@ class _StudioPageState extends State<StudioPage> {
                   ColoredBox(color: chromaBackdropColor),
                   Center(child: Image.memory(chromaImageBytes!, fit: BoxFit.contain)),
                 ] else if (sceneSources[scene]!.contains('Camera') && camera)
-                  const LiveCameraPreview()
+                  LiveCameraPreview(
+                    key: ValueKey('nova-camera-$performanceMode'),
+                    resolutionPreset: performanceMode ? ResolutionPreset.medium : ResolutionPreset.high,
+                  )
                 else if (sceneSources[scene]!.contains('Screen Capture'))
                   const LiveScreenPreview()
                 else
@@ -1131,7 +1184,8 @@ class _StudioPageState extends State<StudioPage> {
 
 
 class LiveCameraPreview extends StatefulWidget {
-  const LiveCameraPreview({super.key});
+  const LiveCameraPreview({super.key, this.resolutionPreset = ResolutionPreset.high});
+  final ResolutionPreset resolutionPreset;
   @override
   State<LiveCameraPreview> createState() => _LiveCameraPreviewState();
 }
@@ -1160,7 +1214,7 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview>
         (item) => item.lensDirection == CameraLensDirection.front,
         orElse: () => cameras.first,
       );
-      final next = CameraController(selected, ResolutionPreset.high, enableAudio: false);
+      final next = CameraController(selected, widget.resolutionPreset, enableAudio: false);
       await next.initialize();
       if (!mounted) {
         await next.dispose();

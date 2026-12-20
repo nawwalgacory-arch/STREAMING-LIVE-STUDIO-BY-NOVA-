@@ -429,6 +429,8 @@ class _StudioPageState extends State<StudioPage> {
   };
   String scene = 'Scene 1';
   bool camera = true;
+  // Selected canvas format; the app window itself stays landscape.
+  bool portraitOutput = false;
   Uint8List? chromaImageBytes;
   final Map<String, List<Uint8List>> sceneOverlayImages = {};
   final Map<String, List<String>> sceneOverlayNames = {};
@@ -918,7 +920,9 @@ class _StudioPageState extends State<StudioPage> {
               decoration: BoxDecoration(
                 color: Colors.black, borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: novaBlue.withValues(alpha: .35))),
-              child: Stack(fit: StackFit.expand, children: [
+              child: Center(child: AspectRatio(
+                aspectRatio: portraitOutput ? 9 / 16 : 16 / 9,
+                child: Stack(fit: StackFit.expand, children: [
                 if (sceneSources[scene]!.contains('Green Screen Image') && chromaImageBytes != null) ...[
                   ColoredBox(color: chromaBackdropColor),
                   Center(child: Image.memory(chromaImageBytes!, fit: BoxFit.contain)),
@@ -947,7 +951,8 @@ class _StudioPageState extends State<StudioPage> {
                     )),
                 Positioned(left: 10, top: 10, child: _smallPill(Icons.videocam, 'Preview')),
                 Positioned(right: 10, top: 10, child: _smallPill(Icons.hd, 'NOVA GRAPHICS')),
-              ]),
+                ]),
+              )),
             )),
             const SizedBox(height: 8),
             Container(
@@ -991,7 +996,13 @@ class _StudioPageState extends State<StudioPage> {
               child: Row(children: [
                 const Icon(Icons.signal_cellular_alt, color: Colors.greenAccent, size: 19),
                 const SizedBox(width: 6),
-                const Text('Preview lokal', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                const Text('Format kanvas', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                const SizedBox(width: 8),
+                ChoiceChip(label: const Text('16:9'), selected: !portraitOutput,
+                  onSelected: (_) => setState(() => portraitOutput = false)),
+                const SizedBox(width: 4),
+                ChoiceChip(label: const Text('9:16'), selected: portraitOutput,
+                  onSelected: (_) => setState(() => portraitOutput = true)),
                 const VerticalDivider(color: Colors.white12, indent: 8, endIndent: 8),
                 const Icon(Icons.memory, size: 17, color: Colors.white54),
                 const SizedBox(width: 4),

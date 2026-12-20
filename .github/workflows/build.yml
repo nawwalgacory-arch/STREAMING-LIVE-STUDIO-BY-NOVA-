@@ -123,11 +123,13 @@ jobs:
           exit 1
       - name: Verify Android application ID and signing certificate
         run: |
-          APK=build/app/outputs/flutter-apk/app-release.apk
-          echo "Android application ID:"
-          $ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK"
-          echo "Signing certificate details (SHA-256):"
-          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --print-certs "$APK"
+          for APK in build/app/outputs/flutter-apk/*-release.apk; do
+            echo "Checking $APK"
+            echo "Android application ID:"
+            $ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK"
+            echo "Signing certificate details (SHA-256):"
+            $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner verify --print-certs "$APK"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: nova-live-studio-android-apk
